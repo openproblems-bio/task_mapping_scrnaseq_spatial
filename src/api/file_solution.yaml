@@ -1,0 +1,47 @@
+type: file
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/solution.h5ad"
+label: "Solution"
+summary: "The ground truth: the spot of every cell."
+description: |
+  The ground truth of the dataset: all cells with their position and the spot they lie in. Made
+  by `create_pseudospots` of scspatialmap (`<id>_gt.h5ad`). It is the ground truth that the
+  `get_reference`, `assignment` and `metrics` modules of scspatialmap read.
+info:
+  format:
+    type: h5ad
+    X:
+      name: counts
+      type: integer
+      description: Raw counts
+      required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell type of each cell
+        required: true
+      - type: string
+        name: pseudospot
+        description: Spot of each cell (empty if the cell is in no kept spot)
+        required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: Position (x, y) of each cell
+        required: true
+      - type: integer
+        name: one_hot
+        description: Sparse cell x spot matrix, 1 where a cell lies in a spot
+        required: true
+    uns:
+      - type: object
+        name: spots
+        description: Kept spots (x, y, n_barcodes) in the column order of `obsm['one_hot']`
+        required: true
+      - type: object
+        name: spot_geometry
+        description: Parameters of the spot layout
+        required: true
+      - type: string
+        name: dataset_id
+        description: "A unique identifier for the dataset. Not in the files of scspatialmap: the benchmark falls back on the id of the run."
+        required: false

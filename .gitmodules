@@ -1,0 +1,7 @@
+[submodule "common"]
+	path = common
+	url = https://github.com/openproblems-bio/common_resources.git
+[submodule "modules/scspatialmap"]
+	path = modules/scspatialmap
+	url = https://github.com/daisybio/scspatialmap.git
+	branch = feature/setup-unified-gt

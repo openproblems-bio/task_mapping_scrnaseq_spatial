@@ -1,0 +1,739 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/nf-core/scspatialmap/master/nextflow_schema.json",
+    "title": "nf-core/scspatialmap pipeline parameters",
+    "description": "a benchmarking pipeline to evaluate single-cell to spatial mapping methods",
+    "type": "object",
+    "$defs": {
+        "pipeline_settings": {
+            "title": "Pipeline settings",
+            "type": "object",
+            "default": "",
+            "fa_icon": "fas fa-cog",
+            "help_text": "",
+            "description": "Configure the pipeline settings.",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "default": "map",
+                    "description": "Mode of the pipeline",
+                    "enum": ["map", "bench", "pseudo"],
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "tool": {
+                    "type": "string",
+                    "default": "spot",
+                    "description": "Mapping cells with spot or single cell tools.",
+                    "enum": ["spot", "sc", "both"],
+                    "fa_icon": "fas fa-toolbox"
+                },
+                "spot_tools": {
+                    "type": "string",
+                    "default": "cytospace,graphst,tangram,tangram+,tangram2,polyomino,stem",
+                    "description": "Tools used for mapping at spot resolution.",
+                    "fa_icon": "fas fa-th",
+                    "pattern": "^((cytospace|graphst|stem|tangram|tangram\\+|tangram2|polyomino)(,(cytospace|graphst|stem|tangram|tangram\\+|tangram2|polyomino))*)?$"
+                },
+                "sc_tools": {
+                    "type": "string",
+                    "default": "celltrek,cmap,simo,spatrio,stem",
+                    "description": "Tools used for mapping at single cell resolution.",
+                    "fa_icon": "fas fa-circle",
+                    "pattern": "^((celltrek|cmap|simo|spatrio|stem)(,(celltrek|cmap|simo|spatrio|stem))*)?$"
+                },
+                "assignment_methods": {
+                    "type": "string",
+                    "default": "max,random",
+                    "description": "Methods to convert continuous data to categorical.",
+                    "fa_icon": "fas fa-tags",
+                    "pattern": "^(max|random)(,(max|random))*$"
+                },
+                "round_digits": {
+                    "type": "integer",
+                    "default": -1,
+                    "description": "The number of decimal places to which the output values of all inconsistent modules should be rounded. If set to a negative value rounding digits will be skipped.",
+                    "fa_icon": "fas fa-less-than-equal"
+                }
+            },
+            "required": ["mode"]
+        },
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Define where the pipeline should find input data and save output data.",
+            "required": ["input", "outdir"],
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
+                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row. See [usage docs](https://nf-co.re/scspatialmap/usage#samplesheet-input).",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "email": {
+                    "type": "string",
+                    "description": "Email address for completion summary.",
+                    "fa_icon": "fas fa-envelope",
+                    "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
+                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
+                }
+            }
+        },
+        "create_pseudospots": {
+            "title": "Create Pseudospots",
+            "type": "object",
+            "description": "Configure the settings to create pseudospots (for mode `pseudo` and `bench`).",
+            "default": "",
+            "properties": {
+                "method": {
+                    "type": "string",
+                    "default": "chunk",
+                    "fa_icon": "fas fa-tools"
+                },
+                "x_chunk_size": {
+                    "type": "integer",
+                    "default": 2,
+                    "fa_icon": "fas fa-arrows-alt-h"
+                },
+                "y_chunk_size": {
+                    "type": "integer",
+                    "default": 2,
+                    "fa_icon": "fas fa-arrows-alt-v"
+                },
+                "min_barcodes": {
+                    "type": "integer",
+                    "default": 4,
+                    "fa_icon": "fas fa-greater-than-equal"
+                },
+                "max_barcodes": {
+                    "type": "integer",
+                    "default": 4,
+                    "fa_icon": "fas fa-less-than-equal"
+                },
+                "spacing": {
+                    "type": "integer",
+                    "default": 100,
+                    "fa_icon": "fas fa-less-than-equal"
+                },
+                "spot_diameter": {
+                    "type": "integer",
+                    "default": 55,
+                    "fa_icon": "fas fa-less-than-equal"
+                },
+                "aggregation": {
+                    "type": "string",
+                    "default": "rarify",
+                    "fa_icon": "fas fa-random",
+                    "description": "Aggregation strategy for pseudospot construction. `rarify` subsamples counts according to `seq_depth_ratio` to match the sequencing depth between the single-cell and spatial datasets, while `sum` aggregates counts by summation.",
+                    "enum": ["rarify", "sum"]
+                },
+                "seq_depth_ratio": {
+                    "type": "number",
+                    "default": 1,
+                    "fa_icon": "fas fa-balance-scale",
+                    "description": "Target sequencing depth ratio used for `rarify` aggregation, defined as the total pseudospot counts divided by the total single-cell counts (# counts spatial / # counts single-cell)."
+                },
+                "random_pseudospots": {
+                    "type": "boolean",
+                    "default": false,
+                    "fa_icon": "fas fa-random",
+                    "description": "Uses the pseudospot positions generated by `method` but randomly assigns cells to each pseudospot."
+                },
+                "setups": {
+                    "type": "string",
+                    "default": "all",
+                    "fa_icon": "fas fa-cut",
+                    "description": "Comma-separated list of setups, each mapped by every tool: `all` (the full counts), `A2A` (the counts of every cell are split into two halves A and B; cells A mapped to spots summed from A), `B2A` (cells B mapped to spots summed from A) and `B2A_drop` (like `B2A`, but one random cell of every spot with at least two cells is left out of the spot sums and still mapped). All setups of a run share one ground truth, one split and one choice of dropped cells.",
+                    "pattern": "^(all|A2A|B2A|B2A_drop)(,(all|A2A|B2A|B2A_drop))*$"
+                }
+            },
+            "fa_icon": "fas fa-border-all"
+        },
+        "benchmark": {
+            "title": "Benchmark",
+            "type": "object",
+            "description": "Configure the settings to benchmark the tools (for mode  `bench`).",
+            "default": "",
+            "fa_icon": "fas fa-trophy",
+            "properties": {
+                "random_seeds": {
+                    "type": "string",
+                    "default": "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+                    "description": "Comma-separated list of seeds. Every tool and reference is run once per seed, so the number of runs is the length of the list.",
+                    "fa_icon": "fas fa-seedling",
+                    "pattern": "^[0-9]+(,[0-9]+)*$"
+                },
+                "metrics": {
+                    "type": "string",
+                    "default": "all",
+                    "description": "Metrics used for benchmarking.",
+                    "fa_icon": "fas fa-chart-bar"
+                },
+                "overlap_k_values": {
+                    "type": "string",
+                    "default": "50,100,150",
+                    "description": "Comma-separated list of K nearest neighbor values for categorical neighborhood overlap metrics.",
+                    "fa_icon": "fas fa-seedling",
+                    "pattern": "^[0-9]+(,[0-9]+)*$"
+                },
+                "geometry_k_values": {
+                    "type": "string",
+                    "default": "10,30",
+                    "description": "Comma-separated list of K nearest neighbor values for spatial geometry and direction agreement metrics.",
+                    "fa_icon": "fas fa-seedling",
+                    "pattern": "^[0-9]+(,[0-9]+)*$"
+                },
+                "density_radii": {
+                    "type": "string",
+                    "default": "200,300",
+                    "description": "Comma-separated list of distance thresholds (radii) for local density error and true-location density metrics.",
+                    "fa_icon": "fas fa-seedling",
+                    "pattern": "^[0-9]+(,[0-9]+)*$"
+                },
+                "pct_least_abundant_genes": {
+                    "type": "string",
+                    "default": "0.01,0.1,0.2",
+                    "description": "Comma-separated list of percentages (0-1) of least abundant genes (by mean count) to additionally compute cosine similarity and RMSE for.",
+                    "fa_icon": "fas fa-seedling",
+                    "pattern": "^(0|1|0?\\.[0-9]+)(,(0|1|0?\\.[0-9]+))*$"
+                }
+            }
+        },
+        "stem_options": {
+            "title": "STEM options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Options for STEM, a neural network that embeds cells and spots in a shared space and aligns the two embeddings with a maximum mean discrepancy (MMD) loss.",
+            "properties": {
+                "stem_epochs": {
+                    "type": "integer",
+                    "description": "Total training epochs for neural network convergence.",
+                    "help_text": "Defaults to 400 if not set.",
+                    "default": 400
+                },
+                "stem_lr": {
+                    "type": "number",
+                    "description": "Learning rate for the optimizer.",
+                    "help_text": "Defaults to 0.002 if not set.",
+                    "default": 0.002
+                },
+                "stem_sigma": {
+                    "type": "number",
+                    "description": "Width of the Gaussian kernel that defines spatial similarity between spots, in the units of the spatial coordinates.",
+                    "help_text": "Defaults to -1, which automatically calculates sigma as half the mean nearest neighbor distance of the spatial spots.",
+                    "default": -1
+                },
+                "stem_alpha": {
+                    "type": "number",
+                    "description": "Weight of the MMD loss that aligns the single-cell and spatial embeddings.",
+                    "help_text": "Defaults to 0.5 if not set.",
+                    "default": 0.5
+                },
+                "stem_mmdbatch": {
+                    "type": "integer",
+                    "description": "Batch size for Maximum Mean Discrepancy (MMD) calculation.",
+                    "help_text": "Defaults to 1000 if not set.",
+                    "default": 1000
+                },
+                "stem_dp": {
+                    "type": "number",
+                    "description": "Dropout rate applied to the spatial data during training, to match its sparsity to that of the single-cell data.",
+                    "help_text": "Defaults to 0.4 if not set.",
+                    "default": 0.4
+                },
+                "stem_device": {
+                    "type": "string",
+                    "description": "Device used for training and inference.",
+                    "help_text": "Defaults to 'cpu' if not set. Set to 'cuda' for GPU.",
+                    "default": "cpu",
+                    "enum": ["cpu", "cuda"]
+                }
+            }
+        },
+        "tangram_options": {
+            "title": "Tangram options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Options for Tangram, which learns a cell x spot mapping matrix from gene expression (tangram), and for its refined call with extra regularizers (tangram+).",
+            "properties": {
+                "tangram_num_epochs": {
+                    "type": "integer",
+                    "description": "Number of training epochs of tangram.",
+                    "help_text": "Defaults to 1000 if not set.",
+                    "default": 1000
+                },
+                "tangram_device": {
+                    "type": "string",
+                    "description": "Device used for training of tangram.",
+                    "help_text": "Defaults to 'cpu' if not set. Set to 'cuda' for GPU.",
+                    "default": "cpu"
+                },
+                "tangram_density_prior": {
+                    "type": "string",
+                    "description": "Prior of the cell density in the spots used by tangram.",
+                    "help_text": "Defaults to 'rna_count_based' if not set.",
+                    "default": "rna_count_based",
+                    "enum": ["rna_count_based", "uniform"]
+                },
+                "tangram_mode": {
+                    "type": "string",
+                    "description": "Mapping mode of tangram.",
+                    "help_text": "Defaults to 'cells' if not set.",
+                    "default": "cells"
+                },
+                "tangram_refined_lambda_r": {
+                    "type": "number",
+                    "description": "Weight of the entropy regularizer of tangram+.",
+                    "default": 2.95e-9
+                },
+                "tangram_refined_lambda_l2": {
+                    "type": "number",
+                    "description": "Weight of the L2 regularizer of tangram+.",
+                    "default": 1e-18
+                },
+                "tangram_refined_lambda_neighborhood_g1": {
+                    "type": "number",
+                    "description": "Weight of the neighborhood gene expression term of tangram+.",
+                    "default": 0.96
+                },
+                "tangram_refined_lambda_ct_islands": {
+                    "type": "number",
+                    "description": "Weight of the cell type island term of tangram+.",
+                    "default": 0.17
+                },
+                "tangram_refined_lambda_getis_ord": {
+                    "type": "number",
+                    "description": "Weight of the Getis-Ord G* term of tangram+.",
+                    "default": 0.71
+                }
+            }
+        },
+        "simo_options": {
+            "title": "SIMO options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Configuration options for the SIMO Fused Gromov-Wasserstein cell mapping tool.",
+            "properties": {
+                "simo_alpha": {
+                    "type": "number",
+                    "description": "Weight of graph structure relative to expression similarity in the fused Gromov-Wasserstein alignment.",
+                    "help_text": "Defaults to 0.1 if not set. A value of 0 uses expression only and 1 uses graph structure only.",
+                    "default": 0.1
+                },
+                "simo_k": {
+                    "type": "integer",
+                    "description": "Number of nearest neighbors (k) for spatial connectivity graph building.",
+                    "help_text": "Defaults to 10 if not set.",
+                    "default": 10
+                },
+                "simo_top_num": {
+                    "type": "integer",
+                    "description": "Maximum number of cells assigned to one spot.",
+                    "help_text": "Defaults to -1, which uses the larger of 10 and the average number of cells per spot, rounded up.",
+                    "default": -1
+                },
+                "simo_hvg": {
+                    "type": "boolean",
+                    "description": "Select highly variable genes and compute the PCA on them only.",
+                    "help_text": "Defaults to true if not set.",
+                    "default": true
+                },
+                "simo_n_top_genes": {
+                    "type": "integer",
+                    "description": "Number of highly variable genes to select.",
+                    "help_text": "Defaults to 3000 if not set.",
+                    "default": 3000
+                },
+                "simo_n_comps": {
+                    "type": "integer",
+                    "description": "Number of principal components to compute.",
+                    "help_text": "Defaults to 100 if not set. Reduced automatically if the data has too few spots or genes.",
+                    "default": 100
+                },
+                "simo_ndim": {
+                    "type": "integer",
+                    "description": "Number of principal components used to build the neighbor graphs for the Leiden clustering of cells and spots.",
+                    "help_text": "Defaults to 30 if not set.",
+                    "default": 30
+                },
+                "simo_batch_size": {
+                    "type": "integer",
+                    "description": "Number of chunks the cells are split into for the alignment.",
+                    "help_text": "Defaults to 1 if not set.",
+                    "default": 1
+                }
+            }
+        },
+        "spatrio_options": {
+            "title": "SpaTrio options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Options for SpaTrio, which aligns cells to spots using optimal transport.",
+            "properties": {
+                "spatrio_alpha": {
+                    "type": "number",
+                    "description": "Weight of graph structure relative to expression similarity in the alignment.",
+                    "help_text": "Defaults to 0.1 if not set. A value of 0 uses expression only and 1 uses graph structure only.",
+                    "default": 0.1
+                },
+                "spatrio_k": {
+                    "type": "integer",
+                    "description": "Number of nearest neighbors (k) used for constructing the spatial connectivity graph.",
+                    "help_text": "Defaults to 10 if not set.",
+                    "default": 10
+                },
+                "spatrio_n_components": {
+                    "type": "integer",
+                    "description": "Number of principal components computed for the cell graph and for clustering the spots.",
+                    "help_text": "Defaults to 30 if not set. Reduced automatically if the data has too few spots or genes.",
+                    "default": 30
+                },
+                "spatrio_top_num": {
+                    "type": "integer",
+                    "description": "Maximum number of cells assigned to one spot.",
+                    "help_text": "Defaults to -1, which uses the larger of 10 and the average number of cells per spot, rounded up.",
+                    "default": -1
+                },
+                "spatrio_marker_use": {
+                    "type": "boolean",
+                    "description": "Restrict the alignment to marker genes of the cell and spot types.",
+                    "help_text": "Defaults to true if not set.",
+                    "default": true
+                },
+                "spatrio_top_marker_num": {
+                    "type": "integer",
+                    "description": "Number of marker genes selected per cell or spot type.",
+                    "help_text": "Defaults to 100 if not set.",
+                    "default": 100
+                }
+            }
+        },
+        "celltrek_options": {
+            "title": "CellTrek options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Configuration options for the CellTrek random forest based spatial single cell charting tool.",
+            "properties": {
+                "celltrek_n_features": {
+                    "type": "integer",
+                    "description": "Number of features selected for the spatial and single cell co-embedding.",
+                    "help_text": "Defaults to 2000 if not set. Capped by the number of genes shared between the two datasets, so targeted panels use all shared genes.",
+                    "default": 2000
+                },
+                "celltrek_dist_thresh": {
+                    "type": "number",
+                    "description": "Maximum random forest distance, as a fraction of the number of trees, for a cell to be charted to a location.",
+                    "help_text": "Defaults to 0.65 if not set. Typical range is 0.35 to 0.65. Lower values keep only the most confident pairs and drop more cells, higher values keep more cells.",
+                    "default": 0.65
+                },
+                "celltrek_spot_n": {
+                    "type": "integer",
+                    "description": "Maximum number of cells charted to one location.",
+                    "help_text": "Defaults to 10 if not set.",
+                    "default": 10
+                },
+                "celltrek_top_spot": {
+                    "type": "integer",
+                    "description": "Maximum number of locations a cell can be charted to.",
+                    "help_text": "Defaults to 10 if not set. If a cell is charted to several locations, the one with the smallest random forest distance is kept.",
+                    "default": 10
+                },
+                "celltrek_repel_r": {
+                    "type": "number",
+                    "description": "Radius of the point repelling step that spreads out cells within a spot, in the units of the spatial coordinates.",
+                    "help_text": "Defaults to 20 if not set. Recommended setting: roughly 0.1 to 0.15 times the spot spacing of the input spatial data.",
+                    "default": 20
+                },
+                "celltrek_repel_iter": {
+                    "type": "integer",
+                    "description": "Number of iterations of the point repelling step.",
+                    "help_text": "Defaults to 10 if not set.",
+                    "default": 10
+                },
+                "celltrek_intp_pnt": {
+                    "type": "integer",
+                    "description": "Number of interpolated points added around the spatial spots as finer candidate cell positions.",
+                    "help_text": "Defaults to 10000 if not set. Typical range is 2000 to 10000, lower values run faster.",
+                    "default": 10000
+                },
+                "celltrek_nPCS": {
+                    "type": "integer",
+                    "description": "Number of principal components of the co-embedding passed to the random forest.",
+                    "help_text": "Defaults to 30 if not set. Typical range is 20 to 50, with 50 being the maximum. Higher values are recommended for sparse data such as targeted gene panels. Must not exceed the number of integration features.",
+                    "default": 30,
+                    "minimum": 1,
+                    "maximum": 50
+                }
+            }
+        },
+        "cmap_options": {
+            "title": "CMAP options",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Configuration options for the CMAP HMRF based spatial domain clustering and cell to spot mapping tool.",
+            "properties": {
+                "cmap_spatial_network_k": {
+                    "type": "integer",
+                    "description": "Number of nearest neighbors used to build the spatial kNN network.",
+                    "help_text": "Defaults to -1 if not set, which detects the grid type from the spatial coordinates and uses 4 neighbors for a square grid and 6 for a hexagonal grid.",
+                    "default": -1
+                },
+                "cmap_maximum_distance": {
+                    "type": "number",
+                    "description": "Maximum distance allowed between neighbors in the spatial kNN network.",
+                    "help_text": "Defaults to -1, which uses 1.5 times the median distance from a spot to its nearest neighbor, measured on the spatial coordinates.",
+                    "default": -1
+                },
+                "cmap_gene_det_in_min_cells": {
+                    "type": "integer",
+                    "description": "Minimum number of spots in which a gene must be detected to pass QC filtering.",
+                    "help_text": "Defaults to 5 if not set.",
+                    "default": 5
+                },
+                "cmap_min_det_genes_per_cell": {
+                    "type": "integer",
+                    "description": "Minimum number of genes detected in a spot to pass QC filtering.",
+                    "help_text": "Defaults to 10 if not set.",
+                    "default": 10
+                },
+                "cmap_cluster_k": {
+                    "type": "integer",
+                    "description": "Number of spatial domains to identify via HMRF clustering.",
+                    "help_text": "Defaults to 6 if not set.",
+                    "default": 6
+                },
+                "cmap_beta": {
+                    "type": "number",
+                    "description": "HMRF spatial smoothing strength selected from the precomputed beta results.",
+                    "help_text": "Defaults to 45 if not set. CMAP computes results for beta=0 and beta=45 only; beta=0 is recommended for tumor like tissue with sharp domain boundaries, beta=45 for non tumor tissue with smoother spatial structure. Any other value is rejected at runtime.",
+                    "default": 45,
+                    "enum": [0, 45]
+                },
+                "cmap_cross_para": {
+                    "type": "integer",
+                    "description": "Number of cross validation folds used when tuning the SVM domain prediction model.",
+                    "help_text": "Defaults to 4 if not set.",
+                    "default": 4
+                },
+                "cmap_num_epochs": {
+                    "type": "integer",
+                    "description": "Training epochs for the cell to spot optimal transport mapping step.",
+                    "help_text": "Defaults to 2000 if not set.",
+                    "default": 2000
+                },
+                "cmap_para_distance": {
+                    "type": "number",
+                    "description": "Weight given to expression pattern similarity in the cell to spot mapping objective.",
+                    "help_text": "Defaults to 1.0 if not set.",
+                    "default": 1.0
+                },
+                "cmap_para_density": {
+                    "type": "number",
+                    "description": "Weight given to cellular spatial density in the cell to spot mapping objective.",
+                    "help_text": "Defaults to 1.0 if not set. Set to 0 to disable the density term for tissue with extreme, uneven cell density",
+                    "default": 1.0
+                },
+                "cmap_spatial_type": {
+                    "type": "string",
+                    "description": "Geometry of the input spatial assay, used to set neighbor counting defaults for exact cell placement.",
+                    "help_text": "Defaults to 'auto', which detects from the spot coordinates whether the spots form a hexagonal ('honeycomb') or square grid. Use 'honeycomb' for hexagonal grid assays (e.g. Visium), 'square' for square grid assays, or 'singlecell_level' for single cell resolution data.",
+                    "default": "auto",
+                    "enum": ["honeycomb", "square", "singlecell_level", "auto"]
+                },
+                "cmap_radius": {
+                    "type": "number",
+                    "description": "Jitter radius applied when placing a cell whose assigned spot has no usable spatial neighbor structure.",
+                    "help_text": "Defaults to -1 if not set, which uses one sixth of the spot spacing, measured on the spatial coordinates.",
+                    "default": -1
+                },
+                "cmap_confidence_threshold": {
+                    "type": "number",
+                    "description": "Minimum predicted probability for a cell to be kept in the cmap-conf variant.",
+                    "help_text": "Defaults to 0.5 if not set.",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "cmap_conf": {
+                    "type": "boolean",
+                    "description": "Whether to additionally run CMAP with confidence filtering of the cells (reported as cmap-conf).",
+                    "help_text": "Defaults to true if not set. Set to false to only run the unfiltered CMAP variant, which skips the second mapping run and the cmap-conf column in the benchmark.",
+                    "default": true
+                }
+            }
+        },
+        "institutional_config_options": {
+            "title": "Institutional config options",
+            "type": "object",
+            "fa_icon": "fas fa-university",
+            "description": "Parameters used to describe centralised config profiles. These should not be edited.",
+            "help_text": "The centralised nf-core configuration profiles use a handful of pipeline parameters to describe themselves. This information is then printed to the Nextflow log when you run a pipeline. You should not need to change these values when you run a pipeline.",
+            "properties": {
+                "custom_config_version": {
+                    "type": "string",
+                    "description": "Git commit id for Institutional configs.",
+                    "default": "master",
+                    "hidden": true,
+                    "fa_icon": "fas fa-users-cog"
+                },
+                "custom_config_base": {
+                    "type": "string",
+                    "description": "Base directory for Institutional configs.",
+                    "default": "https://raw.githubusercontent.com/nf-core/configs/master",
+                    "hidden": true,
+                    "help_text": "If you're running offline, Nextflow will not be able to fetch the institutional config files from the internet. If you don't need them, then this is not a problem. If you do need them, you should download the files from the repo and tell Nextflow where to find them with this parameter.",
+                    "fa_icon": "fas fa-users-cog"
+                },
+                "config_profile_name": {
+                    "type": "string",
+                    "description": "Institutional config name.",
+                    "hidden": true,
+                    "fa_icon": "fas fa-users-cog"
+                },
+                "config_profile_description": {
+                    "type": "string",
+                    "description": "Institutional config description.",
+                    "hidden": true,
+                    "fa_icon": "fas fa-users-cog"
+                },
+                "config_profile_contact": {
+                    "type": "string",
+                    "description": "Institutional config contact information.",
+                    "hidden": true,
+                    "fa_icon": "fas fa-users-cog"
+                },
+                "config_profile_url": {
+                    "type": "string",
+                    "description": "Institutional config URL link.",
+                    "hidden": true,
+                    "fa_icon": "fas fa-users-cog"
+                }
+            }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-file-import",
+            "description": "Less common options for the pipeline, typically set in a config file.",
+            "help_text": "These options are common to all nf-core pipelines and allow you to customise some of the core preferences for how the pipeline runs.\n\nTypically these options would be set in a Nextflow config file loaded for all pipeline runs, such as `~/.nextflow/config`.",
+            "properties": {
+                "version": {
+                    "type": "boolean",
+                    "description": "Display version and exit.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "publish_dir_mode": {
+                    "type": "string",
+                    "default": "copy",
+                    "description": "Method used to save pipeline results to output directory.",
+                    "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
+                    "fa_icon": "fas fa-copy",
+                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "hidden": true
+                },
+                "email_on_fail": {
+                    "type": "string",
+                    "description": "Email address for completion summary, only when pipeline fails.",
+                    "fa_icon": "fas fa-exclamation-triangle",
+                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$",
+                    "help_text": "An email address to send a summary email to when the pipeline is completed - ONLY sent if the pipeline does not exit successfully.",
+                    "hidden": true
+                },
+                "plaintext_email": {
+                    "type": "boolean",
+                    "description": "Send plain-text email instead of HTML.",
+                    "fa_icon": "fas fa-remove-format",
+                    "hidden": true
+                },
+                "monochrome_logs": {
+                    "type": "boolean",
+                    "description": "Do not use coloured log outputs.",
+                    "fa_icon": "fas fa-palette",
+                    "hidden": true
+                },
+                "validate_params": {
+                    "type": "boolean",
+                    "description": "Boolean whether to validate parameters against the schema at runtime",
+                    "default": true,
+                    "fa_icon": "fas fa-check-square",
+                    "hidden": true
+                },
+                "pipelines_testdata_base_path": {
+                    "type": "string",
+                    "fa_icon": "far fa-check-circle",
+                    "description": "Base URL or local path to location of pipeline test dataset files",
+                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
+                    "hidden": true
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "fa_icon": "far calendar",
+                    "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
+                    "hidden": true
+                },
+                "help": {
+                    "type": ["boolean", "string"],
+                    "description": "Display the help message."
+                },
+                "help_full": {
+                    "type": "boolean",
+                    "description": "Display the full detailed help message."
+                },
+                "show_hidden": {
+                    "type": "boolean",
+                    "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
+                }
+            }
+        }
+    },
+    "allOf": [
+        {
+            "$ref": "#/$defs/pipeline_settings"
+        },
+        {
+            "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/create_pseudospots"
+        },
+        {
+            "$ref": "#/$defs/benchmark"
+        },
+        {
+            "$ref": "#/$defs/stem_options"
+        },
+        {
+            "$ref": "#/$defs/tangram_options"
+        },
+        {
+            "$ref": "#/$defs/simo_options"
+        },
+        {
+            "$ref": "#/$defs/spatrio_options"
+        },
+        {
+            "$ref": "#/$defs/celltrek_options"
+        },
+        {
+            "$ref": "#/$defs/cmap_options"
+        },
+        {
+            "$ref": "#/$defs/institutional_config_options"
+        },
+        {
+            "$ref": "#/$defs/generic_options"
+        }
+    ]
+}

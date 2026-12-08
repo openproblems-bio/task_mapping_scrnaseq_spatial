@@ -1,0 +1,46 @@
+name: collect_scores
+namespace: metrics
+label: Collect scores
+summary: "Turns the metric files of the scspatialmap METRICS module into a score file."
+description: |
+  A helper of the `mapping_metrics` metric. It reads the metric files that the METRICS module of
+  scspatialmap writes (one value per cell, spot, gene or cell type and per seed, computed by
+  BEASTsim) and reduces every metric to one value the way BEASTsim does before scaling: the mean
+  over the items for every seed, then the mean over the seeds. The values are written as they
+  are, without scaling. The metric names of BEASTsim are turned into ids that OpenProblems
+  accepts: lower case, `%` becomes `pct` and every other sign becomes `_`
+  (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`).
+arguments:
+  - name: --input
+    type: file
+    multiple: true
+    required: true
+    direction: input
+    example: metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_spot_c.csv
+    description: The metric files written by the METRICS module.
+  - name: --dataset_id
+    type: string
+    required: true
+    description: The id of the dataset.
+  - name: --method_id
+    type: string
+    required: true
+    description: The id of the method.
+  - name: --output
+    __merge__: /src/api/file_score.yaml
+    direction: output
+    required: true
+resources:
+  - type: python_script
+    path: script.py
+test_resources:
+  - type: python_script
+    path: test.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, lowmem, lowcpu]

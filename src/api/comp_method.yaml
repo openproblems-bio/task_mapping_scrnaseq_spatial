@@ -1,0 +1,27 @@
+namespace: "methods"
+info:
+  type: method
+  type_info:
+    label: Method
+    summary: A method that maps single cells onto spatial spots.
+    description: |
+      A method that maps the single cells onto the spots of the spatial data and returns a
+      cell x spot matrix.
+arguments:
+  - name: --input_sc
+    __merge__: file_sc.yaml
+    required: true
+    direction: input
+  - name: --input_sp
+    __merge__: file_sp.yaml
+    required: true
+    direction: input
+  - name: --output
+    __merge__: file_prediction.yaml
+    required: true
+    direction: output
+test_resources:
+  - type: python_script
+    path: /common/component_tests/run_and_check_output.py
+  - type: python_script
+    path: /common/component_tests/check_config.py

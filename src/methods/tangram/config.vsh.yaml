@@ -1,0 +1,29 @@
+__merge__: /src/api/comp_method.yaml
+name: tangram
+label: Tangram
+summary: Maps single cells onto spatial spots.
+description: |
+  Learns a cell x spot probability matrix from gene expression. Runs the TANGRAM module of
+  scspatialmap (modules/scspatialmap/modules/local/tangram), with its own container. The
+  hyperparameters of the module are set with `ext.args` in a Nextflow config, e.g.
+  `withName: '.*:TANGRAM' { ext.args = '--num_epochs 50' }`.
+references:
+  doi: 10.1038/s41592-021-01264-7
+links:
+  repository: https://github.com/broadinstitute/Tangram
+  documentation: https://tangram-sc.readthedocs.io
+info:
+  preferred_normalization: counts
+  method_types: [spot]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/tangram
+runners:
+  - type: nextflow

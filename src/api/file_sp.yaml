@@ -1,0 +1,20 @@
+type: file
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sp.h5ad"
+label: "Spatial data"
+summary: "The spots to map the cells onto, with their counts and positions."
+description: |
+  The spatial data: one row per spot, with the summed counts of the cells in the spot and the
+  position of the spot. Made by `create_pseudospots` of scspatialmap (`<id>_sp.h5ad`).
+info:
+  format:
+    type: h5ad
+    X:
+      name: counts
+      type: integer
+      description: Raw counts of each spot
+      required: true
+    obsm:
+      - type: double
+        name: spatial
+        description: Position (x, y) of each spot
+        required: true

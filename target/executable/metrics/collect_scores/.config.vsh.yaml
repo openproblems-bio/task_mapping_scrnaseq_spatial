@@ -1,0 +1,228 @@
+name: "collect_scores"
+namespace: "metrics"
+version: "build_main"
+argument_groups:
+- name: "Arguments"
+  arguments:
+  - type: "file"
+    name: "--input"
+    description: "The metric files written by the METRICS module."
+    info: null
+    example:
+    - "metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_spot_c.csv"
+    must_exist: true
+    create_parent: true
+    required: true
+    direction: "input"
+    multiple: true
+    multiple_sep: ";"
+  - type: "string"
+    name: "--dataset_id"
+    description: "The id of the dataset."
+    info: null
+    required: true
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--method_id"
+    description: "The id of the method."
+    info: null
+    required: true
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--output"
+    label: "Score"
+    summary: "File indicating the scores of the metrics."
+    info:
+      format:
+        type: "json"
+        keys:
+        - type: "string"
+          name: "dataset_id"
+          description: "A unique identifier for the dataset"
+          required: true
+        - type: "string"
+          name: "method_id"
+          description: "A unique identifier for the method"
+          required: true
+        - type: "string"
+          name: "metric_ids"
+          description: "One or more unique metric identifiers"
+          multiple: true
+          required: true
+        - type: "double"
+          name: "metric_values"
+          description: "The metric values obtained for the given prediction. Must\
+            \ be of same length as 'metric_ids'."
+          multiple: true
+          required: true
+    example:
+    - "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/score.json"
+    must_exist: true
+    create_parent: true
+    required: true
+    direction: "output"
+    multiple: false
+    multiple_sep: ";"
+resources:
+- type: "python_script"
+  path: "script.py"
+  is_executable: true
+label: "Collect scores"
+summary: "Turns the metric files of the scspatialmap METRICS module into a score file."
+description: "A helper of the `mapping_metrics` metric. It reads the metric files\
+  \ that the METRICS module of\nscspatialmap writes (one value per cell, spot, gene\
+  \ or cell type and per seed, computed by\nBEASTsim) and reduces every metric to\
+  \ one value the way BEASTsim does before scaling: the mean\nover the items for every\
+  \ seed, then the mean over the seeds. The values are written as they\nare, without\
+  \ scaling. The metric names of BEASTsim are turned into ids that OpenProblems\n\
+  accepts: lower case, `%` becomes `pct` and every other sign becomes `_`\n(e.g. `cosi-la-1.0%_g_w`\
+  \ becomes `cosi_la_1_0pct_g_w`).\n"
+test_resources:
+- type: "python_script"
+  path: "test.py"
+  is_executable: true
+info: null
+status: "enabled"
+scope:
+  image: "public"
+  target: "public"
+repositories:
+- type: "github"
+  name: "openproblems"
+  repo: "openproblems-bio/openproblems"
+  tag: "build/main"
+license: "MIT"
+links:
+  repository: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
+  docker_registry: "ghcr.io"
+runners:
+- type: "executable"
+  id: "executable"
+  docker_setup_strategy: "ifneedbepullelsecachedbuild"
+- type: "nextflow"
+  id: "nextflow"
+  directives:
+    label:
+    - "lowtime"
+    - "lowmem"
+    - "lowcpu"
+    tag: "$id"
+  auto:
+    simplifyInput: true
+    simplifyOutput: false
+    transcript: false
+    publish: false
+  config:
+    labels:
+      lowmem: "memory = 20.Gb"
+      midmem: "memory = 50.Gb"
+      highmem: "memory = 100.Gb"
+      lowcpu: "cpus = 5"
+      midcpu: "cpus = 15"
+      highcpu: "cpus = 30"
+      lowtime: "time = 1.h"
+      midtime: "time = 4.h"
+      hightime: "time = 8.h"
+      veryhightime: "time = 24.h"
+      process_single: "cpus = 1; memory = 6.Gb; time = 4.h"
+      process_low: "cpus = 2; memory = 12.Gb; time = 4.h"
+      process_medium: "cpus = 6; memory = 36.Gb; time = 8.h"
+      process_high: "cpus = 12; memory = 72.Gb; time = 16.h"
+  debug: false
+  container: "docker"
+engines:
+- type: "docker"
+  id: "docker"
+  image: "openproblems/base_python:1"
+  namespace_separator: "/"
+  setup:
+  - type: "docker"
+    env:
+    - "ANNDATA_AUTO_SHARD_ZARR_V3=1"
+    - "OMP_NUM_THREADS=4"
+    - "OPENBLAS_NUM_THREADS=4"
+    - "MKL_NUM_THREADS=4"
+    - "NUMBA_NUM_THREADS=4"
+  entrypoint: []
+  cmd: null
+build_info:
+  config: "src/metrics/collect_scores/config.vsh.yaml"
+  runner: "executable"
+  engine: "docker"
+  output: "target/executable/metrics/collect_scores"
+  executable: "target/executable/metrics/collect_scores/collect_scores"
+  viash_version: "0.9.7"
+  git_commit: "af8572f3d22a2dc210f784146863b0db563697f4"
+  git_remote: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
+package_config:
+  name: "task_mapping_scrnaseq_spatial"
+  version: "build_main"
+  label: "Mapping scRNA-seq to spatial"
+  summary: "Map single cells onto the spots of spatial transcriptomics data."
+  description: "Spatial transcriptomics methods such as Visium measure gene expression\
+    \ in spots that hold\nseveral cells, so the single cells and their positions are\
+    \ not seen directly. Mapping methods\nplace the cells of a single-cell RNA-seq\
+    \ dataset onto the spots of a spatial dataset, using the\ngene expression of both.\n\
+    \nIn this task, a method gets a single-cell dataset and a spatial dataset and\
+    \ returns a cell x\nspot matrix: the weight of each spot for each cell. The spots\
+    \ are made from single-cell\nresolution spatial data, so the true spot of every\
+    \ cell is known, and the prediction is\ncompared with it by the cell mapping metrics\
+    \ of BEASTsim.\n\nThe methods and metrics reuse the Nextflow modules of the scspatialmap\
+    \ pipeline\n(daisybio/scspatialmap), included as a git submodule in modules/scspatialmap.\n"
+  info:
+    image: "thumbnail.svg"
+    test_resources: []
+  repositories:
+  - type: "github"
+    name: "openproblems"
+    repo: "openproblems-bio/openproblems"
+    tag: "build/main"
+  viash_version: "0.9.7"
+  source: "src"
+  target: "target"
+  config_mods:
+  - ".runners[.type == \"nextflow\"].config.labels := { lowmem : \"memory = 20.Gb\"\
+    , midmem : \"memory = 50.Gb\", highmem : \"memory = 100.Gb\", lowcpu : \"cpus\
+    \ = 5\", midcpu : \"cpus = 15\", highcpu : \"cpus = 30\", lowtime : \"time = 1.h\"\
+    , midtime : \"time = 4.h\", hightime : \"time = 8.h\", veryhightime : \"time =\
+    \ 24.h\", process_single : \"cpus = 1; memory = 6.Gb; time = 4.h\", process_low\
+    \ : \"cpus = 2; memory = 12.Gb; time = 4.h\", process_medium : \"cpus = 6; memory\
+    \ = 36.Gb; time = 8.h\", process_high : \"cpus = 12; memory = 72.Gb; time = 16.h\"\
+    \ }\n.engines[.type == \"docker\"].setup += { type: \"docker\", env: [\"ANNDATA_AUTO_SHARD_ZARR_V3=1\"\
+    , \"OMP_NUM_THREADS=4\", \"OPENBLAS_NUM_THREADS=4\", \"MKL_NUM_THREADS=4\", \"\
+    NUMBA_NUM_THREADS=4\"] }\n"
+  authors:
+  - name: "Lucas A. D. T. Dyssel"
+    roles:
+    - "author"
+    - "maintainer"
+    info:
+      github: "lucas02061"
+  - name: "Luis Heinzlmeier"
+    roles:
+    - "author"
+    info: null
+  - name: "Ask Madsen"
+    roles:
+    - "author"
+    info: null
+  - name: "Tomás Bordoy García-Carpintero"
+    roles:
+    - "author"
+    info: null
+  keywords:
+  - "single-cell"
+  - "spatial"
+  - "mapping"
+  - "openproblems"
+  - "benchmark"
+  license: "MIT"
+  organization: "openproblems-bio"
+  links:
+    repository: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
+    docker_registry: "ghcr.io"
+    issue_tracker: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial/issues"

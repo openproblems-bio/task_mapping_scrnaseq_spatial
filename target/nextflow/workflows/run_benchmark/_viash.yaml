@@ -1,0 +1,50 @@
+viash_version: 0.9.7
+name: task_mapping_scrnaseq_spatial
+organization: openproblems-bio
+version: build_main
+license: MIT
+keywords: [single-cell, spatial, mapping, openproblems, benchmark]
+links:
+  issue_tracker: https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial/issues
+  repository: https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial
+  docker_registry: ghcr.io
+label: Mapping scRNA-seq to spatial
+summary: Map single cells onto the spots of spatial transcriptomics data.
+description: |
+  Spatial transcriptomics methods such as Visium measure gene expression in spots that hold
+  several cells, so the single cells and their positions are not seen directly. Mapping methods
+  place the cells of a single-cell RNA-seq dataset onto the spots of a spatial dataset, using the
+  gene expression of both.
+
+  In this task, a method gets a single-cell dataset and a spatial dataset and returns a cell x
+  spot matrix: the weight of each spot for each cell. The spots are made from single-cell
+  resolution spatial data, so the true spot of every cell is known, and the prediction is
+  compared with it by the cell mapping metrics of BEASTsim.
+
+  The methods and metrics reuse the Nextflow modules of the scspatialmap pipeline
+  (daisybio/scspatialmap), included as a git submodule in modules/scspatialmap.
+info:
+  image: thumbnail.svg
+  # TODO: the test resources (the ready sc, sp and ground truth files of the tiny spot test
+  # dataset, see scripts/create_test_resources/tiny_spot.sh) are not uploaded yet.
+  test_resources: []
+# TODO: add github and orcid of every author (info: github, orcid).
+authors:
+  - name: Lucas A. D. T. Dyssel
+    roles: [author, maintainer]
+    info:
+      github: lucas02061
+  - name: Luis Heinzlmeier
+    roles: [author]
+  - name: Ask Madsen
+    roles: [author]
+  - name: Tomás Bordoy García-Carpintero
+    roles: [author]
+config_mods: |
+  .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h", process_single : "cpus = 1; memory = 6.Gb; time = 4.h", process_low : "cpus = 2; memory = 12.Gb; time = 4.h", process_medium : "cpus = 6; memory = 36.Gb; time = 8.h", process_high : "cpus = 12; memory = 72.Gb; time = 16.h" }
+  .engines[.type == "docker"].setup += { type: "docker", env: ["ANNDATA_AUTO_SHARD_ZARR_V3=1", "OMP_NUM_THREADS=4", "OPENBLAS_NUM_THREADS=4", "MKL_NUM_THREADS=4", "NUMBA_NUM_THREADS=4"] }
+repositories:
+  - name: openproblems
+    type: github
+    repo: openproblems-bio/openproblems
+    tag: build/main

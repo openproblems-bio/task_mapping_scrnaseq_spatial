@@ -1,0 +1,23 @@
+__merge__: /src/api/comp_control_method.yaml
+name: true_mapping
+label: True mapping
+summary: "A positive control that returns the spot of every cell in the ground truth."
+description: |
+  A positive control: the cell x spot matrix of the ground truth, with a 1 for the spot each
+  cell lies in. Runs the GET_REFERENCE module of scspatialmap with the type `gt`
+  (modules/scspatialmap/modules/local/get_reference), as scspatialmap does for its
+  `gt-spot` reference.
+info:
+  preferred_normalization: counts
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Seed in the name of the output file (the ground truth does not depend on it).
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/get_reference
+runners:
+  - type: nextflow

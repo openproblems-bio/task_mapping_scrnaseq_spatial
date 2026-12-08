@@ -1,0 +1,26 @@
+type: file
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/prediction.h5ad"
+label: "Predicted mapping"
+summary: "A cell x spot matrix as output by a method."
+description: |
+  The mapping a method predicts: one row per cell and one column per spot, with the weight of
+  each spot for each cell (a probability or a 0/1 assignment). The file name must contain
+  `seed<N>`, as the `assignment` module of scspatialmap reads the seed from it; the methods of
+  this task keep the file names of the scspatialmap modules, which do.
+info:
+  format:
+    type: h5ad
+    X:
+      name: weights
+      type: double
+      description: Cell x spot weights
+      required: true
+    var:
+      - type: double
+        name: x
+        description: x position of each spot
+        required: false
+      - type: double
+        name: y
+        description: y position of each spot
+        required: false

@@ -1,0 +1,21 @@
+type: file
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc.h5ad"
+label: "Single-cell data"
+summary: "The single cells to map, with their counts and cell types."
+description: |
+  The single-cell reference: one row per cell. For a spot dataset, these are the cells that lie
+  in a kept spot of the spatial data. Made by `create_pseudospots` of scspatialmap
+  (`<id>_sc.h5ad`).
+info:
+  format:
+    type: h5ad
+    X:
+      name: counts
+      type: integer
+      description: Raw counts
+      required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell type of each cell
+        required: true
