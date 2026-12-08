@@ -5,19 +5,19 @@ info:
     label: Control Method
     summary: Quality control methods for verifying the pipeline.
     description: |
-      This folder contains control components for the task. 
+      This folder contains control components for the task.
       These components have the same interface as the regular methods
       but also receive the solution object as input. It serves as a
       starting point to test the relative accuracy of new methods in
       the task, and also as a quality control for the metrics defined
       in the task.
 arguments:
-  - name: --input_train
-    __merge__: file_train.yaml
+  - name: --input_sc
+    __merge__: file_sc.yaml
     required: true
     direction: input
-  - name: --input_test
-    __merge__: file_test.yaml
+  - name: --input_sp
+    __merge__: file_sp.yaml
     required: true
     direction: input
   - name: "--input_solution"
@@ -33,5 +33,3 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - type: python_script
     path: /common/component_tests/check_config.py
-  - path: /resources_test/task_template/cxg_mouse_pancreas_atlas
-    dest: resources_test/task_template/cxg_mouse_pancreas_atlas

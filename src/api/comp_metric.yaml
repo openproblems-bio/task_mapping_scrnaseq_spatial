@@ -3,9 +3,10 @@ info:
   type: metric
   type_info:
     label: Metric
-    summary: A task template metric.
+    summary: A metric that compares a predicted mapping with the ground truth.
     description: |
-      A metric for evaluating method predictions.
+      A metric for evaluating method predictions against the spot of every cell in the
+      ground truth.
 arguments:
   - name: "--input_solution"
     __merge__: file_solution.yaml
@@ -15,6 +16,14 @@ arguments:
     __merge__: file_prediction.yaml
     direction: input
     required: true
+  - name: "--dataset_id"
+    type: string
+    required: true
+    description: The id of the dataset, written to the score file.
+  - name: "--method_id"
+    type: string
+    required: true
+    description: The id of the method that made the prediction, written to the score file.
   - name: "--output"
     __merge__: file_score.yaml
     direction: output
@@ -24,5 +33,3 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - type: python_script
     path: /common/component_tests/check_config.py
-  - path: /resources_test/task_template/cxg_mouse_pancreas_atlas
-    dest: resources_test/task_template/cxg_mouse_pancreas_atlas

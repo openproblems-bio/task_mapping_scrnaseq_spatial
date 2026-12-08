@@ -1,7 +1,7 @@
 type: file
-example: "resources_test/task_template/cxg_mouse_pancreas_atlas/score.json"
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/score.json"
 label: Score
-summary: "File indicating the score of a metric."
+summary: "File indicating the scores of the metrics."
 info:
   format:
     type: json
@@ -9,10 +9,6 @@ info:
       - type: string
         name: dataset_id
         description: "A unique identifier for the dataset"
-        required: true
-      - type: string
-        name: normalization_id
-        description: "Which normalization was used"
         required: true
       - type: string
         name: method_id

@@ -3,18 +3,19 @@ info:
   type: method
   type_info:
     label: Method
-    summary: A method.
+    summary: A method that maps single cells onto spatial spots.
     description: |
-      A method to predict the task effects.
+      A method that maps the single cells onto the spots of the spatial data and returns a
+      cell x spot matrix.
 arguments:
-  - name: --input_train
-    __merge__: file_train.yaml
+  - name: --input_sc
+    __merge__: file_sc.yaml
     required: true
     direction: input
-  - name: "--input_test"
-    __merge__: file_test.yaml
-    direction: input
+  - name: --input_sp
+    __merge__: file_sp.yaml
     required: true
+    direction: input
   - name: --output
     __merge__: file_prediction.yaml
     required: true
@@ -24,5 +25,3 @@ test_resources:
     path: /common/component_tests/run_and_check_output.py
   - type: python_script
     path: /common/component_tests/check_config.py
-  - path: /resources_test/task_template/cxg_mouse_pancreas_atlas
-    dest: resources_test/task_template/cxg_mouse_pancreas_atlas
