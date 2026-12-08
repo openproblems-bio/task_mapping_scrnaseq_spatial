@@ -4,13 +4,13 @@ namespace: workflows
 argument_groups:
   - name: Inputs
     arguments:
-      - name: "--input_train"
-        __merge__: /src/api/file_train.yaml
+      - name: "--input_sc"
+        __merge__: /src/api/file_sc.yaml
         type: file
         direction: input
         required: true
-      - name: "--input_test"
-        __merge__: /src/api/file_test.yaml
+      - name: "--input_sp"
+        __merge__: /src/api/file_sp.yaml
         type: file
         direction: input
         required: true
@@ -55,8 +55,8 @@ argument_groups:
           A yaml file with the uid of the LaminDB transform of each method and metric,
           by `<namespace>/<name>`, e.g.:
 
-            methods/logistic_regression: Kd9wBqdSyZ9P0000
-            metrics/accuracy: 4uLmB1sXvz3h0001
+            methods/tangram: Kd9wBqdSyZ9P0000
+            metrics/mapping_metrics: 4uLmB1sXvz3h0001
   - name: Intermediate outputs
     description: |
       By default, only the results are published. The outputs of the methods and
@@ -69,7 +69,7 @@ argument_groups:
         description: |
           The steps of which the outputs are published as well, next to the results.
           The output of a step is stored at the id of its run, e.g.
-          `<dataset_id>/<method_id>/<paramset_name>/prediction.anndata.zarr`. The dataset,
+          `<dataset_id>/<method_id>/<paramset_name>/prediction.h5ad`. The dataset,
           method, paramset and metric of each stored output are listed in `runs.yaml`
           in the results, so they do not need to be derived from its path.
   - name: Method filtering
@@ -87,11 +87,11 @@ argument_groups:
         description: |
           A yaml file mapping method ids to named parameter sets, e.g.:
 
-            logistic_regression:
-              strong_regularization:
-                inverse_regularization_strength: 0.1
-              weak_regularization:
-                inverse_regularization_strength: 10.0
+            tangram:
+              seed_1:
+                seed: 1
+              seed_2:
+                seed: 2
 
           Each listed method is run once per parameter set, with the given arguments
           and with `paramset_name`/`paramset` attached to its scores.
@@ -103,13 +103,13 @@ argument_groups:
         multiple: true
         description: |
           A list of method ids to include. If specified, only these methods will be run.
-          For parameterised methods, a single paramset can be targeted as `<method_id>.<paramset_name>`, e.g. `logistic_regression.strong_regularization`.
+          For parameterised methods, a single paramset can be targeted as `<method_id>.<paramset_name>`, e.g. `tangram.seed_1`.
       - name: "--methods_exclude"
         type: string
         multiple: true
         description: |
           A list of method ids to exclude. If specified, all methods except the ones listed will be run.
-          For parameterised methods, a single paramset can be excluded as `<method_id>.<paramset_name>`, e.g. `logistic_regression.strong_regularization`.
+          For parameterised methods, a single paramset can be excluded as `<method_id>.<paramset_name>`, e.g. `tangram.seed_1`.
   - name: Metric filtering
     description: |
       Use these arguments to filter metrics by name. By default, all metrics are
@@ -142,10 +142,10 @@ dependencies:
     repository: openproblems
   - name: reporting/process_task_results
     repository: openproblems
-  - name: control_methods/true_labels
-  - name: control_methods/random_labels
-  - name: methods/logistic_regression
-  - name: metrics/accuracy
+  - name: control_methods/true_mapping
+  - name: control_methods/random_mapping
+  - name: methods/tangram
+  - name: metrics/mapping_metrics
 
 runners:
   - type: nextflow

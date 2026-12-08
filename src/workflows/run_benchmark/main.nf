@@ -9,31 +9,26 @@ workflow auto {
 
 // construct list of methods and control methods
 methods = [
-  true_labels,
-  random_labels,
-  logistic_regression
+  true_mapping,
+  random_mapping,
+  tangram
 ]
 
 // construct list of metrics
 metrics = [
-  accuracy
+  mapping_metrics
 ]
 
 // the file names of the outputs that can be stored with --store_steps
 store_filenames = [
-  method: "prediction.anndata.zarr",
+  method: "prediction.h5ad",
   metric: "score.json"
 ]
 
-// which methods are run on a dataset: only on the normalisation the component
-// is asking for, only for its own paramsets, and only if allowed by
-// --methods_include/--methods_exclude
+// which methods are run on a dataset: only for its own paramsets, and only if
+// allowed by --methods_include/--methods_exclude. there is one version of each
+// dataset (raw counts), so there is no check on the normalization
 method_filter = { id, state, comp ->
-  def norm = state.dataset_uns.normalization_id
-  def pref = comp.config.info.preferred_normalization
-  // if the preferred normalisation is none at all,
-  // we can pass whichever dataset we want
-  def norm_check = (norm == "log_cp10k" && pref == "counts") || norm == pref
   def paramset_check = methodMatchesParamset(state, comp.config.name)
   def method_check = checkMethodAllowed(
     comp.config.name,
@@ -42,7 +37,7 @@ method_filter = { id, state, comp ->
     state.methods_exclude
   )
 
-  norm_check && paramset_check && method_check
+  paramset_check && method_check
 }
 
 // which metrics are run on a prediction: the ones the user asked for
@@ -89,8 +84,8 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           metric_component: step == "metric" ? comp.config.name : null,
           component_uid: component_uids[comp.config.namespace + "/" + comp.config.name],
           dataset_artifacts: [
-            train: laminUri(state.input_train),
-            test: laminUri(state.input_test),
+            sc: laminUri(state.input_sc),
+            sp: laminUri(state.input_sp),
             solution: laminUri(state.input_solution)
           ]
         ]
@@ -133,11 +128,14 @@ workflow run_wf {
     }
 
     // extract the dataset metadata
+    // the ready files made by scspatialmap have no OpenProblems metadata in uns:
+    // the dataset id is then the id of the run
     | extract_uns_metadata.run(
       fromState: [input: "input_solution"],
       toState: { id, output, state ->
+        def uns = readYaml(output.output)?.uns ?: [:]
         state + [
-          dataset_uns: readYaml(output.output).uns
+          dataset_uns: [dataset_id: id] + uns
         ]
       }
     )
@@ -169,8 +167,8 @@ workflow run_wf {
       // along with the paramset arguments (if any)
       fromState: { id, state, comp ->
         def new_args = [
-          input_train: state.input_train,
-          input_test: state.input_test
+          input_sc: state.input_sc,
+          input_sp: state.input_sp
         ]
         if (comp.config.info.type == "control_method") {
           new_args.input_solution = state.input_solution
@@ -198,10 +196,14 @@ workflow run_wf {
       id: metric_run_id,
 
       // use 'fromState' to fetch the arguments the component requires from the overall state
-      fromState: [
-        input_solution: "input_solution", 
-        input_prediction: "method_output"
-      ],
+      fromState: { id, state, comp ->
+        [
+          input_solution: state.input_solution,
+          input_prediction: state.method_output,
+          dataset_id: state.dataset_uns.dataset_id,
+          method_id: state.method_id
+        ]
+      },
       // use 'toState' to publish that component's outputs to the overall state
       toState: { id, output, state, comp ->
         state + [
@@ -259,10 +261,6 @@ workflow run_wf {
    * GATHER METADATA *
    *******************/
   meta_ch = dataset_ch
-    // only keep one of the normalization methods
-    | filter{ id, state ->
-      state.dataset_uns.normalization_id == "log_cp10k"
-    }
     | joinStates { ids, states ->
       // gather the dataset metadata, without the normalization id
       def dataset_uns = states.collect{state ->
