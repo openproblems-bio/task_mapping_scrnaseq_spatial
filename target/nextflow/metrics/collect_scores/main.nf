@@ -3236,7 +3236,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/metrics/collect_scores",
     "viash_version" : "0.9.7",
-    "git_commit" : "af8572f3d22a2dc210f784146863b0db563697f4",
+    "git_commit" : "168b8d62c20107b5d7106228ed7328de9986f4ef",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {
@@ -3277,19 +3277,28 @@ meta = [
         "name" : "Luis Heinzlmeier",
         "roles" : [
           "author"
-        ]
+        ],
+        "info" : {
+          "github" : "LuisHeinzlmeier"
+        }
       },
       {
         "name" : "Ask Madsen",
         "roles" : [
           "author"
-        ]
+        ],
+        "info" : {
+          "github" : "askmadsen"
+        }
       },
       {
         "name" : "Tomás Bordoy García-Carpintero",
         "roles" : [
           "author"
-        ]
+        ],
+        "info" : {
+          "github" : "tomasbordoy"
+        }
       }
     ],
     "keywords" : [

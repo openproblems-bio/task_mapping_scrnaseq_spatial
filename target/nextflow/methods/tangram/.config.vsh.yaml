@@ -187,7 +187,7 @@ build_info:
   output: "target/nextflow/methods/tangram"
   executable: "target/nextflow/methods/tangram/main.nf"
   viash_version: "0.9.7"
-  git_commit: "af8572f3d22a2dc210f784146863b0db563697f4"
+  git_commit: "168b8d62c20107b5d7106228ed7328de9986f4ef"
   git_remote: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
 package_config:
   name: "task_mapping_scrnaseq_spatial"
@@ -236,15 +236,18 @@ package_config:
   - name: "Luis Heinzlmeier"
     roles:
     - "author"
-    info: null
+    info:
+      github: "LuisHeinzlmeier"
   - name: "Ask Madsen"
     roles:
     - "author"
-    info: null
+    info:
+      github: "askmadsen"
   - name: "Tomás Bordoy García-Carpintero"
     roles:
     - "author"
-    info: null
+    info:
+      github: "tomasbordoy"
   keywords:
   - "single-cell"
   - "spatial"
