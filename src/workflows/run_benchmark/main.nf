@@ -11,7 +11,13 @@ workflow auto {
 methods = [
   true_mapping,
   random_mapping,
-  tangram
+  tangram,
+  tangram_refined,
+  tangram2,
+  polyomino,
+  graphst,
+  stem,
+  cytospace
 ]
 
 // construct list of metrics

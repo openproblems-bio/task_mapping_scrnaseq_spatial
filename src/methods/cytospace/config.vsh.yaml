@@ -1,0 +1,31 @@
+__merge__: /src/api/comp_method.yaml
+name: cytospace
+label: CytoSPACE
+summary: Assigns single cells to spatial spots by linear assignment.
+description: |
+  Estimates the cell type fractions and cell numbers of the spots and assigns single cells to
+  spots by solving a linear assignment problem on expression similarity. Runs the CYTOSPACE_PRE,
+  CYTOSPACE and CYTOSPACE_POST modules of scspatialmap, each with its own container; settings of
+  CytoSPACE through `ext.args`, e.g. `withName: '.*:CYTOSPACE' { ext.args = '...' }`.
+references:
+  doi: 10.1038/s41587-023-01697-9
+links:
+  repository: https://github.com/digitalcytometry/cytospace
+  documentation: https://github.com/digitalcytometry/cytospace
+info:
+  preferred_normalization: counts
+  method_types: [spot]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/cytospace_pre
+  - path: /modules/scspatialmap/modules/local/cytospace
+  - path: /modules/scspatialmap/modules/local/cytospace_post
+runners:
+  - type: nextflow

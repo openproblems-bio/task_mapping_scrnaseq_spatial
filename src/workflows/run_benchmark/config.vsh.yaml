@@ -145,6 +145,12 @@ dependencies:
   - name: control_methods/true_mapping
   - name: control_methods/random_mapping
   - name: methods/tangram
+  - name: methods/tangram_refined
+  - name: methods/tangram2
+  - name: methods/polyomino
+  - name: methods/graphst
+  - name: methods/stem
+  - name: methods/cytospace
   - name: metrics/mapping_metrics
 
 runners:
