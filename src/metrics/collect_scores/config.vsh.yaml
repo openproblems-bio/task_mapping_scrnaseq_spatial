@@ -3,11 +3,12 @@ namespace: metrics
 label: Collect scores
 summary: "Turns the metric files of the scspatialmap METRICS module into a score file."
 description: |
-  A helper of the `mapping_metrics` metric. It reads the metric files that the METRICS module of
-  scspatialmap writes (one value per cell, spot, gene or cell type and per seed, computed by
-  BEASTsim) and reduces every metric to one value the way BEASTsim does before scaling: the mean
-  over the items for every seed, then the mean over the seeds. The values are written as they
-  are, without scaling. The metric names of BEASTsim are turned into ids that OpenProblems
+  A helper of the `mapping_metrics` metric. It reads the summary file (`*_summary.json`) that the
+  METRICS module of scspatialmap writes, in which BEASTsim gives every metric as the mean over its
+  items (cells, spots, genes or cell types) for every seed; other files are skipped. A metric of
+  single cells is given for all cells and for the cells in a spot; the second gets the suffix
+  `_in_spot`. Run-to-run metrics (`-rr`) are left out, as every run of the task has one seed. The
+  value of a metric is the mean over the seeds, written as it is, without scaling. The metric names of BEASTsim are turned into ids that OpenProblems
   accepts: lower case, `%` becomes `pct` and every other sign becomes `_`
   (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`).
 arguments:
@@ -16,8 +17,8 @@ arguments:
     multiple: true
     required: true
     direction: input
-    example: metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_spot_c.csv
-    description: The metric files written by the METRICS module.
+    example: metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json
+    description: The files written by the METRICS module; only the summary file is read.
   - name: --dataset_id
     type: string
     required: true

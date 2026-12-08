@@ -1,769 +1,1189 @@
 __merge__: /src/api/comp_metric.yaml
 name: mapping_metrics
 label: Mapping metrics
-summary: "The BEASTsim cell mapping metrics of a predicted cell x spot matrix."
+summary: "The BEASTsim cell mapping metrics of a predicted mapping: a cell x spot matrix or positions."
 description: |
   Runs the ASSIGNMENT and METRICS modules of scspatialmap
-  (modules/scspatialmap/modules/local/{assignment,metrics}), each with its own container, with the
-  settings of the spot test profile of scspatialmap: every cell is assigned to its spot with the
-  highest weight (`max`), and the spot metrics of BEASTsim are computed on this assignment and on
-  the weights themselves (the metrics that end in `_w`). The metric files are turned into a score
-  file by `metrics/collect_scores`, with the raw values of the metrics (the mean over the items
-  of a metric), without scaling. With one seed per run, the run-to-run metrics of BEASTsim are
-  not computed.
+  (modules/scspatialmap/modules/local/{assignment,metrics}), each with its own container, as the
+  benchmark of scspatialmap does for each kind of tool:
 
-  The list below is the metrics BEASTsim computes for a spot method in spot mode. The labels and
-  directions come from metrics.json of BEASTsim. The lowest and highest possible values follow
-  from the definitions of the metrics: 0 to 1 for hits, the normalized Shannon entropy, the
-  cosine similarities (counts are never negative) and the Jensen-Shannon divergence (log base
-  2); -1 to 1 for the Pearson correlations and SSIM; 0 and no upper limit for the errors,
-  distances, the cross entropy and the difference in Moran's I.
+  - a spot method (prediction type `spot`): every cell is assigned to its spot with the highest
+    weight (`max`, as in the spot test profile of scspatialmap), and the spot metrics of BEASTsim
+    are computed on this assignment and on the weights themselves (the metrics that end in `_w`);
+  - a single-cell method (prediction type `sc`): every predicted position is assigned to the spot
+    it falls in, with the layout and spot size in the ground truth, and BEASTsim computes the
+    single-cell metrics on the positions (for all cells, and again for the cells that lie in a spot,
+    the metrics that end in `_in_spot`) and the spot metrics on the assignment.
+
+  The summary file of METRICS is turned into a score file by `metrics/collect_scores`, with the
+  raw values of the metrics (the mean over the items of a metric), without scaling. With one seed
+  per run, the run-to-run metrics of BEASTsim are left out.
+
+  The list below is every metric of metrics.json of BEASTsim (made by
+  scripts/project/update_metric_list.py); a method gets the metrics of its kind. The labels come
+  from metrics.json; the lowest and highest possible values and the directions follow from the
+  definitions of the metrics in BEASTsim, and the true controls score better than the random ones
+  on every metric in the stated direction.
 info:
   metrics:
-    - name: hits_c
-      label: "Hits"
-      summary: "BEASTsim metric hits_c, the mean over every cell."
-      description: |
-        The BEASTsim metric `hits_c` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: hits_c_w
-      label: "Hits (W)"
-      summary: "BEASTsim metric hits_c_w, the mean over every cell."
-      description: |
-        The BEASTsim metric `hits_c_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: hits_s
-      label: "Hits (S)"
-      summary: "BEASTsim metric hits_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `hits_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: hits_s_w
-      label: "Hits (S,W)"
-      summary: "BEASTsim metric hits_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `hits_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: dens_ae_s
-      label: "Density error (S)"
-      summary: "BEASTsim metric dens-ae_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `dens-ae_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: dens_ae_s_w
-      label: "Density error (S,W)"
-      summary: "BEASTsim metric dens-ae_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `dens-ae_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: euc_spot_c
-      label: "Euclidean"
-      summary: "BEASTsim metric euc-spot_c, the mean over every cell."
-      description: |
-        The BEASTsim metric `euc-spot_c` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: euc_spot_c_w
-      label: "Euclidean (W)"
-      summary: "BEASTsim metric euc-spot_c_w, the mean over every cell."
-      description: |
-        The BEASTsim metric `euc-spot_c_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: euc_spot_s
-      label: "Euclidean (S)"
-      summary: "BEASTsim metric euc-spot_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `euc-spot_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: euc_spot_s_w
-      label: "Euclidean (S,W)"
-      summary: "BEASTsim metric euc-spot_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `euc-spot_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: cros_c
-      label: "Cross Entropy"
-      summary: "BEASTsim metric cros_c, the mean over every cell."
-      description: |
-        The BEASTsim metric `cros_c` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: cros_c_w
-      label: "Cross Entropy (W)"
-      summary: "BEASTsim metric cros_c_w, the mean over every cell."
-      description: |
-        The BEASTsim metric `cros_c_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: shan_c
-      label: "Shannon Entropy"
-      summary: "BEASTsim metric shan_c, the mean over every cell."
-      description: |
-        The BEASTsim metric `shan_c` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: false
-    - name: shan_c_w
-      label: "Shannon Entropy (W)"
-      summary: "BEASTsim metric shan_c_w, the mean over every cell."
-      description: |
-        The BEASTsim metric `shan_c_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: false
-    - name: rmse_g_s
-      label: "RMSE (S)"
-      summary: "BEASTsim metric rmse-g_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `rmse-g_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_g_s_w
-      label: "RMSE (S,W)"
-      summary: "BEASTsim metric rmse-g_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `rmse-g_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_ct_s
-      label: "RMSE (S)"
-      summary: "BEASTsim metric rmse-ct_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `rmse-ct_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_ct_s_w
-      label: "RMSE (S,W)"
-      summary: "BEASTsim metric rmse-ct_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `rmse-ct_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_g
-      label: "RMSE"
-      summary: "BEASTsim metric rmse_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_g_w
-      label: "RMSE (W)"
-      summary: "BEASTsim metric rmse_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_ct
-      label: "RMSE"
-      summary: "BEASTsim metric rmse_ct, the mean over every cell type."
-      description: |
-        The BEASTsim metric `rmse_ct` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell type. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_ct_w
-      label: "RMSE (W)"
-      summary: "BEASTsim metric rmse_ct_w, the mean over every cell type."
-      description: |
-        The BEASTsim metric `rmse_ct_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell type. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_g_s
-      label: "MAE (S)"
-      summary: "BEASTsim metric mae-g_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `mae-g_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_g_s_w
-      label: "MAE (S,W)"
-      summary: "BEASTsim metric mae-g_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `mae-g_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_ct_s
-      label: "MAE (S)"
-      summary: "BEASTsim metric mae-ct_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `mae-ct_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_ct_s_w
-      label: "MAE (S,W)"
-      summary: "BEASTsim metric mae-ct_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `mae-ct_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_g
-      label: "MAE"
-      summary: "BEASTsim metric mae_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `mae_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_g_w
-      label: "MAE (W)"
-      summary: "BEASTsim metric mae_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `mae_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_ct
-      label: "MAE"
-      summary: "BEASTsim metric mae_ct, the mean over every cell type."
-      description: |
-        The BEASTsim metric `mae_ct` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell type. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: mae_ct_w
-      label: "MAE (W)"
-      summary: "BEASTsim metric mae_ct_w, the mean over every cell type."
-      description: |
-        The BEASTsim metric `mae_ct_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell type. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: pear_g
-      label: "Correlation"
-      summary: "BEASTsim metric pear_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `pear_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: pear_g_w
-      label: "Correlation (W)"
-      summary: "BEASTsim metric pear_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `pear_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: pear_ct
-      label: "Correlation"
-      summary: "BEASTsim metric pear_ct, the mean over every cell type."
-      description: |
-        The BEASTsim metric `pear_ct` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: pear_ct_w
-      label: "Correlation (W)"
-      summary: "BEASTsim metric pear_ct_w, the mean over every cell type."
-      description: |
-        The BEASTsim metric `pear_ct_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: cosi_g
-      label: "Cosine Similarity"
-      summary: "BEASTsim metric cosi_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_g_w
-      label: "Cosine Similarity (W)"
-      summary: "BEASTsim metric cosi_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_g_s
-      label: "Cosine Similarity (S)"
-      summary: "BEASTsim metric cosi-g_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `cosi-g_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_g_s_w
-      label: "Cosine Similarity (S,W)"
-      summary: "BEASTsim metric cosi-g_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `cosi-g_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_ct
-      label: "Cosine Similarity"
-      summary: "BEASTsim metric cosi_ct, the mean over every cell type."
-      description: |
-        The BEASTsim metric `cosi_ct` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_ct_w
-      label: "Cosine Similarity (W)"
-      summary: "BEASTsim metric cosi_ct_w, the mean over every cell type."
-      description: |
-        The BEASTsim metric `cosi_ct_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_ct_s
-      label: "Cosine Similarity (S)"
-      summary: "BEASTsim metric cosi-ct_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `cosi-ct_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_ct_s_w
-      label: "Cosine Similarity (S,W)"
-      summary: "BEASTsim metric cosi-ct_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `cosi-ct_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: ssim_ct
-      label: "SSIM"
-      summary: "BEASTsim metric ssim_ct, the mean over every cell type."
-      description: |
-        The BEASTsim metric `ssim_ct` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: ssim_ct_w
-      label: "SSIM (W)"
-      summary: "BEASTsim metric ssim_ct_w, the mean over every cell type."
-      description: |
-        The BEASTsim metric `ssim_ct_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every cell type. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: jsd_ct_s
-      label: "JSD (S)"
-      summary: "BEASTsim metric jsd-ct_s, the mean over every spot."
-      description: |
-        The BEASTsim metric `jsd-ct_s` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: false
-    - name: jsd_ct_s_w
-      label: "JSD (S,W)"
-      summary: "BEASTsim metric jsd-ct_s_w, the mean over every spot."
-      description: |
-        The BEASTsim metric `jsd-ct_s_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every spot. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: false
-    - name: ssim_g
-      label: "SSIM"
-      summary: "BEASTsim metric ssim_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `ssim_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: ssim_g_w
-      label: "SSIM (W)"
-      summary: "BEASTsim metric ssim_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `ssim_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: -1
-      max: 1
-      maximize: true
-    - name: cosi_la_1_0pct_g
-      label: "Cosine Similarity (1%)"
-      summary: "BEASTsim metric cosi-la-1.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-1.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_la_1_0pct_g_w
-      label: "Cosine Similarity (1%,W)"
-      summary: "BEASTsim metric cosi-la-1.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-1.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_la_10_0pct_g
-      label: "Cosine Similarity (10%)"
-      summary: "BEASTsim metric cosi-la-10.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-10.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_la_10_0pct_g_w
-      label: "Cosine Similarity (10%,W)"
-      summary: "BEASTsim metric cosi-la-10.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-10.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_la_20_0pct_g
-      label: "Cosine Similarity (20%)"
-      summary: "BEASTsim metric cosi-la-20.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-20.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: cosi_la_20_0pct_g_w
-      label: "Cosine Similarity (20%,W)"
-      summary: "BEASTsim metric cosi-la-20.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `cosi-la-20.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Higher is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: 1
-      maximize: true
-    - name: rmse_la_1_0pct_g
-      label: "RMSE (1%)"
-      summary: "BEASTsim metric rmse-la-1.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-1.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_la_1_0pct_g_w
-      label: "RMSE (1%,W)"
-      summary: "BEASTsim metric rmse-la-1.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-1.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_la_10_0pct_g
-      label: "RMSE (10%)"
-      summary: "BEASTsim metric rmse-la-10.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-10.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_la_10_0pct_g_w
-      label: "RMSE (10%,W)"
-      summary: "BEASTsim metric rmse-la-10.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-10.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_la_20_0pct_g
-      label: "RMSE (20%)"
-      summary: "BEASTsim metric rmse-la-20.0%_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-20.0%_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: rmse_la_20_0pct_g_w
-      label: "RMSE (20%,W)"
-      summary: "BEASTsim metric rmse-la-20.0%_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `rmse-la-20.0%_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: moran_spot_g
-      label: "Moran's I"
-      summary: "BEASTsim metric moran-spot_g, the mean over every gene."
-      description: |
-        The BEASTsim metric `moran-spot_g` (correctness), computed on the one-hot assignment of every cell to its spot with the highest weight (layers['one_hot'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
-    - name: moran_spot_g_w
-      label: "Moran's I (W)"
-      summary: "BEASTsim metric moran-spot_g_w, the mean over every gene."
-      description: |
-        The BEASTsim metric `moran-spot_g_w` (correctness), computed on the cell x spot weights (layers['probs'])
-        and reduced to the mean over every gene. Lower is better.
-      references:
-        doi: []
-      links: {}
-      min: 0
-      max: "+.inf"
-      maximize: false
+  - name: coverage_c
+    label: Coverage
+    summary: BEASTsim metric coverage_c, the mean over every cell.
+    description: The BEASTsim metric `coverage_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: coverage_c_in_spot
+    label: Coverage (in spots)
+    summary: BEASTsim metric coverage_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `coverage_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_k_c
+    label: Hits (K)
+    summary: BEASTsim metric hits-k_c, the mean over every cell.
+    description: The BEASTsim metric `hits-k_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_k_c_in_spot
+    label: Hits (K) (in spots)
+    summary: BEASTsim metric hits-k_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `hits-k_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: reach_c
+    label: Reach
+    summary: BEASTsim metric reach_c, the mean over every cell.
+    description: The BEASTsim metric `reach_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
+  - name: reach_c_in_spot
+    label: Reach (in spots)
+    summary: BEASTsim metric reach_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `reach_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
+  - name: cros_c_w
+    label: Cross Entropy (W)
+    summary: BEASTsim metric cros_c_w, the mean over every cell.
+    description: The BEASTsim metric `cros_c_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_spot_s
+    label: Density log ratio (S)
+    summary: BEASTsim metric dens-lr-spot_s, the mean over every spot.
+    description: 'The BEASTsim metric `dens-lr-spot_s` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_spot_s_w
+    label: Density log ratio (S,W)
+    summary: BEASTsim metric dens-lr-spot_s_w, the mean over every spot.
+    description: The BEASTsim metric `dens-lr-spot_s_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_200_c
+    label: Density log ratio (200)
+    summary: BEASTsim metric dens-lr-200_c, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-200_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_200_c_in_spot
+    label: Density log ratio (200) (in spots)
+    summary: BEASTsim metric dens-lr-200_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-200_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_300_c
+    label: Density log ratio (300)
+    summary: BEASTsim metric dens-lr-300_c, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-300_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_300_c_in_spot
+    label: Density log ratio (300) (in spots)
+    summary: BEASTsim metric dens-lr-300_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-300_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_200_c
+    label: Density at true place (200)
+    summary: BEASTsim metric dens-true-loc-200_c, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-200_c` (correctness), computed on the predicted position
+      of every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean
+      over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_200_c_in_spot
+    label: Density at true place (200) (in spots)
+    summary: BEASTsim metric dens-true-loc-200_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-200_c` (correctness), computed on the predicted position
+      of every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth,
+      and reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_300_c
+    label: Density at true place (300)
+    summary: BEASTsim metric dens-true-loc-300_c, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-300_c` (correctness), computed on the predicted position
+      of every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean
+      over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_300_c_in_spot
+    label: Density at true place (300) (in spots)
+    summary: BEASTsim metric dens-true-loc-300_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-300_c` (correctness), computed on the predicted position
+      of every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth,
+      and reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_sc_c
+    label: Euclidean
+    summary: BEASTsim metric euc-sc_c, the mean over every cell.
+    description: The BEASTsim metric `euc-sc_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_sc_c_in_spot
+    label: Euclidean (in spots)
+    summary: BEASTsim metric euc-sc_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `euc-sc_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_spot_c
+    label: Euclidean
+    summary: BEASTsim metric euc-spot_c, the mean over every cell.
+    description: 'The BEASTsim metric `euc-spot_c` (correctness), computed on the one-hot assignment of
+      every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every cell. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_spot_c_w
+    label: Euclidean (W)
+    summary: BEASTsim metric euc-spot_c_w, the mean over every cell.
+    description: The BEASTsim metric `euc-spot_c_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_spot_s
+    label: Euclidean (S)
+    summary: BEASTsim metric euc-spot_s, the mean over every spot.
+    description: 'The BEASTsim metric `euc-spot_s` (correctness), computed on the one-hot assignment of
+      every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_spot_s_w
+    label: Euclidean (S,W)
+    summary: BEASTsim metric euc-spot_s_w, the mean over every spot.
+    description: The BEASTsim metric `euc-spot_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: hits_c
+    label: Hits
+    summary: BEASTsim metric hits_c, the mean over every cell.
+    description: 'The BEASTsim metric `hits_c` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_c_w
+    label: Hits (W)
+    summary: BEASTsim metric hits_c_w, the mean over every cell.
+    description: The BEASTsim metric `hits_c_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_s
+    label: Hits (S)
+    summary: BEASTsim metric hits_s, the mean over every spot.
+    description: 'The BEASTsim metric `hits_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_s_w
+    label: Hits (S,W)
+    summary: BEASTsim metric hits_s_w, the mean over every spot.
+    description: The BEASTsim metric `hits_s_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every spot. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_100_c
+    label: Neighbors (100)
+    summary: BEASTsim metric nbr-c-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_100_c_in_spot
+    label: Neighbors (100) (in spots)
+    summary: BEASTsim metric nbr-c-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_150_c
+    label: Neighbors (150)
+    summary: BEASTsim metric nbr-c-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_150_c_in_spot
+    label: Neighbors (150) (in spots)
+    summary: BEASTsim metric nbr-c-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_50_c
+    label: Neighbors (50)
+    summary: BEASTsim metric nbr-c-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-50_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_50_c_in_spot
+    label: Neighbors (50) (in spots)
+    summary: BEASTsim metric nbr-c-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-50_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_10_c
+    label: Neighbor geometry (10)
+    summary: BEASTsim metric nbr-geo-10_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-10_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_10_c_in_spot
+    label: Neighbor geometry (10) (in spots)
+    summary: BEASTsim metric nbr-geo-10_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-10_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_30_c
+    label: Neighbor geometry (30)
+    summary: BEASTsim metric nbr-geo-30_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-30_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_30_c_in_spot
+    label: Neighbor geometry (30) (in spots)
+    summary: BEASTsim metric nbr-geo-30_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-30_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_1_0pct_g
+    label: Cosine Similarity (1%)
+    summary: BEASTsim metric cosi-la-1.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `cosi-la-1.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_1_0pct_g_w
+    label: Cosine Similarity (1%,W)
+    summary: BEASTsim metric cosi-la-1.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `cosi-la-1.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_10_0pct_g
+    label: Cosine Similarity (10%)
+    summary: BEASTsim metric cosi-la-10.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `cosi-la-10.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_10_0pct_g_w
+    label: Cosine Similarity (10%,W)
+    summary: BEASTsim metric cosi-la-10.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `cosi-la-10.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_20_0pct_g
+    label: Cosine Similarity (20%)
+    summary: BEASTsim metric cosi-la-20.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `cosi-la-20.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_la_20_0pct_g_w
+    label: Cosine Similarity (20%,W)
+    summary: BEASTsim metric cosi-la-20.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `cosi-la-20.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_g
+    label: Cosine Similarity
+    summary: BEASTsim metric cosi_g, the mean over every gene.
+    description: 'The BEASTsim metric `cosi_g` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every gene. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_g_w
+    label: Cosine Similarity (W)
+    summary: BEASTsim metric cosi_g_w, the mean over every gene.
+    description: The BEASTsim metric `cosi_g_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every gene. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_g_s
+    label: Cosine Similarity (S)
+    summary: BEASTsim metric cosi-g_s, the mean over every spot.
+    description: 'The BEASTsim metric `cosi-g_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_g_s_w
+    label: Cosine Similarity (S,W)
+    summary: BEASTsim metric cosi-g_s_w, the mean over every spot.
+    description: The BEASTsim metric `cosi-g_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: mae_g
+    label: MAE
+    summary: BEASTsim metric mae_g, the mean over every gene.
+    description: 'The BEASTsim metric `mae_g` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_g_w
+    label: MAE (W)
+    summary: BEASTsim metric mae_g_w, the mean over every gene.
+    description: The BEASTsim metric `mae_g_w` (correctness), computed on the cell x spot weights of a spot
+      method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_g_s
+    label: MAE (S)
+    summary: BEASTsim metric mae-g_s, the mean over every spot.
+    description: 'The BEASTsim metric `mae-g_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_g_s_w
+    label: MAE (S,W)
+    summary: BEASTsim metric mae-g_s_w, the mean over every spot.
+    description: The BEASTsim metric `mae-g_s_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: moran_g
+    label: Moran's I
+    summary: BEASTsim metric moran_g, the mean over every gene.
+    description: The BEASTsim metric `moran_g` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: moran_spot_g
+    label: Moran's I
+    summary: BEASTsim metric moran-spot_g, the mean over every gene.
+    description: 'The BEASTsim metric `moran-spot_g` (correctness), computed on the one-hot assignment of
+      every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: moran_spot_g_w
+    label: Moran's I (W)
+    summary: BEASTsim metric moran-spot_g_w, the mean over every gene.
+    description: The BEASTsim metric `moran-spot_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: nbr_g_100_c
+    label: Neighbor genes (100)
+    summary: BEASTsim metric nbr-g-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_100_c_in_spot
+    label: Neighbor genes (100) (in spots)
+    summary: BEASTsim metric nbr-g-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_150_c
+    label: Neighbor genes (150)
+    summary: BEASTsim metric nbr-g-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_150_c_in_spot
+    label: Neighbor genes (150) (in spots)
+    summary: BEASTsim metric nbr-g-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_50_c
+    label: Neighbor genes (50)
+    summary: BEASTsim metric nbr-g-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-50_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_50_c_in_spot
+    label: Neighbor genes (50) (in spots)
+    summary: BEASTsim metric nbr-g-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-50_c` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and reduced
+      to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: pear_g
+    label: Correlation
+    summary: BEASTsim metric pear_g, the mean over every gene.
+    description: 'The BEASTsim metric `pear_g` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every gene. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: pear_g_w
+    label: Correlation (W)
+    summary: BEASTsim metric pear_g_w, the mean over every gene.
+    description: The BEASTsim metric `pear_g_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every gene. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: rmse_la_1_0pct_g
+    label: RMSE (1%)
+    summary: BEASTsim metric rmse-la-1.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `rmse-la-1.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_la_1_0pct_g_w
+    label: RMSE (1%,W)
+    summary: BEASTsim metric rmse-la-1.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `rmse-la-1.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_la_10_0pct_g
+    label: RMSE (10%)
+    summary: BEASTsim metric rmse-la-10.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `rmse-la-10.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_la_10_0pct_g_w
+    label: RMSE (10%,W)
+    summary: BEASTsim metric rmse-la-10.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `rmse-la-10.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_la_20_0pct_g
+    label: RMSE (20%)
+    summary: BEASTsim metric rmse-la-20.0%_g, the mean over every gene.
+    description: 'The BEASTsim metric `rmse-la-20.0%_g` (correctness), computed on the one-hot assignment
+      of every cell to a spot: for a spot method its spot with the highest weight, for a single-cell method
+      the spot its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_la_20_0pct_g_w
+    label: RMSE (20%,W)
+    summary: BEASTsim metric rmse-la-20.0%_g_w, the mean over every gene.
+    description: The BEASTsim metric `rmse-la-20.0%_g_w` (correctness), computed on the cell x spot weights
+      of a spot method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_g
+    label: RMSE
+    summary: BEASTsim metric rmse_g, the mean over every gene.
+    description: 'The BEASTsim metric `rmse_g` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every gene. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_g_w
+    label: RMSE (W)
+    summary: BEASTsim metric rmse_g_w, the mean over every gene.
+    description: The BEASTsim metric `rmse_g_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every gene. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_g_s
+    label: RMSE (S)
+    summary: BEASTsim metric rmse-g_s, the mean over every spot.
+    description: 'The BEASTsim metric `rmse-g_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_g_s_w
+    label: RMSE (S,W)
+    summary: BEASTsim metric rmse-g_s_w, the mean over every spot.
+    description: The BEASTsim metric `rmse-g_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: profile_ct
+    label: Cell type profile
+    summary: BEASTsim metric profile_ct, the mean over every cell type.
+    description: The BEASTsim metric `profile_ct` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell type. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: census_ct
+    label: Cell type census
+    summary: BEASTsim metric census_ct, the mean over every cell type.
+    description: The BEASTsim metric `census_ct` (correctness), computed on the predicted position of every
+      single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over every
+      cell type. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_ct
+    label: Cosine Similarity
+    summary: BEASTsim metric cosi_ct, the mean over every cell type.
+    description: 'The BEASTsim metric `cosi_ct` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell type. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_ct_w
+    label: Cosine Similarity (W)
+    summary: BEASTsim metric cosi_ct_w, the mean over every cell type.
+    description: The BEASTsim metric `cosi_ct_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell type. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_ct_s
+    label: Cosine Similarity (S)
+    summary: BEASTsim metric cosi-ct_s, the mean over every spot.
+    description: 'The BEASTsim metric `cosi-ct_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: cosi_ct_s_w
+    label: Cosine Similarity (S,W)
+    summary: BEASTsim metric cosi-ct_s_w, the mean over every spot.
+    description: The BEASTsim metric `cosi-ct_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: jsd_ct_s
+    label: JSD (S)
+    summary: BEASTsim metric jsd-ct_s, the mean over every spot.
+    description: 'The BEASTsim metric `jsd-ct_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
+  - name: jsd_ct_s_w
+    label: JSD (S,W)
+    summary: BEASTsim metric jsd-ct_s_w, the mean over every spot.
+    description: The BEASTsim metric `jsd-ct_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
+  - name: mae_ct
+    label: MAE
+    summary: BEASTsim metric mae_ct, the mean over every cell type.
+    description: 'The BEASTsim metric `mae_ct` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell type. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_ct_w
+    label: MAE (W)
+    summary: BEASTsim metric mae_ct_w, the mean over every cell type.
+    description: The BEASTsim metric `mae_ct_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell type. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_ct_s
+    label: MAE (S)
+    summary: BEASTsim metric mae-ct_s, the mean over every spot.
+    description: 'The BEASTsim metric `mae-ct_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: mae_ct_s_w
+    label: MAE (S,W)
+    summary: BEASTsim metric mae-ct_s_w, the mean over every spot.
+    description: The BEASTsim metric `mae-ct_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: nbr_ct_100_c
+    label: Neighbor types (100)
+    summary: BEASTsim metric nbr-ct-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_100_c_in_spot
+    label: Neighbor types (100) (in spots)
+    summary: BEASTsim metric nbr-ct-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-100_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_150_c
+    label: Neighbor types (150)
+    summary: BEASTsim metric nbr-ct-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_150_c_in_spot
+    label: Neighbor types (150) (in spots)
+    summary: BEASTsim metric nbr-ct-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-150_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_50_c
+    label: Neighbor types (50)
+    summary: BEASTsim metric nbr-ct-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-50_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells of the dataset, and reduced to the mean over
+      every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_50_c_in_spot
+    label: Neighbor types (50) (in spots)
+    summary: BEASTsim metric nbr-ct-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-50_c` (correctness), computed on the predicted position of
+      every single cell (methods of type `sc`), for the cells that lie in a spot in the ground truth, and
+      reduced to the mean over every cell. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: pear_ct
+    label: Correlation
+    summary: BEASTsim metric pear_ct, the mean over every cell type.
+    description: 'The BEASTsim metric `pear_ct` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell type. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: pear_ct_w
+    label: Correlation (W)
+    summary: BEASTsim metric pear_ct_w, the mean over every cell type.
+    description: The BEASTsim metric `pear_ct_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell type. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: rmse_ct
+    label: RMSE
+    summary: BEASTsim metric rmse_ct, the mean over every cell type.
+    description: 'The BEASTsim metric `rmse_ct` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell type. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_ct_w
+    label: RMSE (W)
+    summary: BEASTsim metric rmse_ct_w, the mean over every cell type.
+    description: The BEASTsim metric `rmse_ct_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell type. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_ct_s
+    label: RMSE (S)
+    summary: BEASTsim metric rmse-ct_s, the mean over every spot.
+    description: 'The BEASTsim metric `rmse-ct_s` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every spot. Lower is better.'
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: rmse_ct_s_w
+    label: RMSE (S,W)
+    summary: BEASTsim metric rmse-ct_s_w, the mean over every spot.
+    description: The BEASTsim metric `rmse-ct_s_w` (correctness), computed on the cell x spot weights of
+      a spot method (layers['probs']), and reduced to the mean over every spot. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: ssim_ct
+    label: SSIM
+    summary: BEASTsim metric ssim_ct, the mean over every cell type.
+    description: 'The BEASTsim metric `ssim_ct` (correctness), computed on the one-hot assignment of every
+      cell to a spot: for a spot method its spot with the highest weight, for a single-cell method the spot
+      its predicted position falls in, and reduced to the mean over every cell type. Higher is better.'
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: ssim_ct_w
+    label: SSIM (W)
+    summary: BEASTsim metric ssim_ct_w, the mean over every cell type.
+    description: The BEASTsim metric `ssim_ct_w` (correctness), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell type. Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: shan_c_w
+    label: Shannon Entropy, one run (W)
+    summary: BEASTsim metric shan_c_w, the mean over every cell.
+    description: The BEASTsim metric `shan_c_w` (consistency), computed on the cell x spot weights of a
+      spot method (layers['probs']), and reduced to the mean over every cell. Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
 resources:
   - type: nextflow_script
     path: main.nf

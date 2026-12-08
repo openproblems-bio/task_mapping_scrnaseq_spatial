@@ -3,8 +3,8 @@ example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc.h5ad"
 label: "Single-cell data"
 summary: "The single cells to map, with their counts and cell types."
 description: |
-  The single-cell reference: one row per cell. For a spot dataset, these are the cells that lie
-  in a kept spot of the spatial data. Made by `create_pseudospots` of scspatialmap
+  The single-cell reference: one row per cell. These are the cells that lie in a kept spot of the
+  spatial data; methods of type `sc` get all cells instead (`file_sc_all.yaml`), if given. Made by `create_pseudospots` of scspatialmap
   (`<id>_sc.h5ad`).
 info:
   format:

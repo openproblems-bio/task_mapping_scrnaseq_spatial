@@ -9,6 +9,7 @@ description: |
   `gt-spot` reference.
 info:
   preferred_normalization: counts
+  method_types: [spot]
 arguments:
   - name: --seed
     type: integer

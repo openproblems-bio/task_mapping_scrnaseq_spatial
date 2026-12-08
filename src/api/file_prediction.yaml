@@ -1,20 +1,31 @@
 type: file
 example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/prediction.h5ad"
 label: "Predicted mapping"
-summary: "A cell x spot matrix as output by a method."
+summary: "A cell x spot matrix (spot methods) or a position per cell (single-cell methods)."
 description: |
-  The mapping a method predicts: one row per cell and one column per spot, with the weight of
-  each spot for each cell (a probability or a 0/1 assignment). The file name must contain
-  `seed<N>`, as the `assignment` module of scspatialmap reads the seed from it; the methods of
-  this task keep the file names of the scspatialmap modules, which do.
+  The mapping a method predicts, in one of two kinds, given by the method type in the
+  `info.method_types` of the method:
+
+  - `spot`: one row per cell and one column per spot, with the weight of each spot for each cell
+    (a probability or a 0/1 assignment) in `X`.
+  - `sc`: one row per cell with its predicted position in `obsm['spatial']`, in the units of the
+    spatial data. The metrics assign each position to the spot it falls in.
+
+  The file name must contain `seed<N>`, as the `assignment` module of scspatialmap reads the seed
+  from it; the methods of this task keep the file names of the scspatialmap modules, which do.
 info:
   format:
     type: h5ad
     X:
       name: weights
       type: double
-      description: Cell x spot weights
-      required: true
+      description: Cell x spot weights (method type `spot`)
+      required: false
+    obsm:
+      - type: double
+        name: spatial
+        description: Predicted x and y position of each cell (method type `sc`)
+        required: false
     var:
       - type: double
         name: x

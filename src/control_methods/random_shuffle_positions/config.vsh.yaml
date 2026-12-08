@@ -1,0 +1,23 @@
+__merge__: /src/api/comp_control_method.yaml
+name: random_shuffle_positions
+label: Random shuffle positions
+summary: "A negative control that gives every cell the position of another random cell."
+description: |
+  A negative control for single-cell methods: the true positions shuffled over the cells, so the
+  predicted positions keep the shape of the tissue but not the mapping. Runs the GET_REFERENCE
+  module of scspatialmap with the type `random-shuffle`.
+info:
+  preferred_normalization: counts
+  method_types: [sc]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the shuffle.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/get_reference
+runners:
+  - type: nextflow
