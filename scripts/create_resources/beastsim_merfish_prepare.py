@@ -4,8 +4,15 @@ Input: `real_st_spatialde_merfish.h5ad` from the BEASTsim data bundle (`real-mer
 cells x 223 genes (the SpatialDE gene panel), integer counts in `.X`, cell positions in
 `.obsm['spatial']`, 20 cell type labels in `.obs['cell_type']`, one of them 'Removed'.
 
+Source: the MERFISH mouse ileum data of Petukhov et al., Nat. Biotechnol. 2022 (Baysor segmentation,
+5,800 cells, of which this file has 5,799; Dryad doi:10.5061/dryad.jm63xsjb2), filtered by BEASTsim to the SpatialDE genes. The
+positions are in pixels of that data: the molecule table of the same data (Bioconductor MerfishData,
+Petukhov2021_ileum/molecules.rds) has both pixels and microns, related by 0.108947 um per pixel on
+every axis, and the Baysor cell table there has the same coordinate ranges as this file.
+
 Output: an AnnData with what CREATE_PSEUDOSPOTS reads and nothing else: integer counts in `.X`
-(sparse), positions in `.obsm['spatial']` and `.obs['cell_type']`. Cells labelled 'Removed' are
+(sparse), positions in microns in `.obsm['spatial']` (pixels x 0.108947, shifted so the smallest
+coordinate is 0) and `.obs['cell_type']`. Cells labelled 'Removed' are
 dropped: BEASTsim leaves them out of its cell types (what 'Removed' stands for is not
 documented in the bundle; to be confirmed with the BEASTsim authors).
 
@@ -17,6 +24,9 @@ import sys
 import anndata as ad
 import numpy as np
 from scipy import sparse
+
+
+UM_PER_PIXEL = 0.108947
 
 
 def main(path_in: str, path_out: str) -> None:
@@ -33,7 +43,7 @@ def main(path_in: str, path_out: str) -> None:
         X=sparse.csr_matrix(np.round(X).astype(np.float32)),
         obs=adata.obs[["cell_type"]].copy(),
         var=adata.var[[]].copy(),
-        obsm={"spatial": np.asarray(adata.obsm["spatial"], dtype=np.float64)},
+        obsm={"spatial": _to_microns(np.asarray(adata.obsm["spatial"], dtype=np.float64))},
     )
     out.obs["cell_type"] = out.obs["cell_type"].astype(str).astype("category")
     out.obs_names = out.obs_names.astype(str)
@@ -41,8 +51,15 @@ def main(path_in: str, path_out: str) -> None:
     out.obs_names_make_unique()
 
     print(f"{path_in}: kept {out.n_obs} of {keep.size} cells (dropped 'Removed'), {out.n_vars} genes, "
-          f"{out.obs['cell_type'].nunique()} cell types")
+          f"{out.obs['cell_type'].nunique()} cell types; positions in microns, extent "
+          f"{np.ptp(out.obsm['spatial'], axis=0).round(1)}")
     out.write_h5ad(path_out, compression="gzip")
+
+
+def _to_microns(pixels: np.ndarray) -> np.ndarray:
+    """Positions in pixels to microns, shifted so that the smallest x and y are 0."""
+    um = pixels * UM_PER_PIXEL
+    return um - um.min(axis=0)
 
 
 if __name__ == "__main__":
