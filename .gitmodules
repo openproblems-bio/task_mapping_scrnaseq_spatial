@@ -4,4 +4,4 @@
 [submodule "modules/scspatialmap"]
 	path = modules/scspatialmap
 	url = https://github.com/daisybio/scspatialmap.git
-	branch = dev
+	branch = feature/setup-unified-gt
