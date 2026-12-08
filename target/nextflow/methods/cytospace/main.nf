@@ -3291,7 +3291,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/methods/cytospace",
     "viash_version" : "0.9.7",
-    "git_commit" : "fbe4b4cbabb25d2ffa83cb9e298f2dcbfd60a7a8",
+    "git_commit" : "03c055ddb5137da92fa0597cc5ad62fb0c9422dd",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {
