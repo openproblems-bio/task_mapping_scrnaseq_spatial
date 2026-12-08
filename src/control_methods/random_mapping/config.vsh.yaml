@@ -1,0 +1,23 @@
+__merge__: /src/api/comp_control_method.yaml
+name: random_mapping
+label: Random mapping
+summary: "A negative control that gives every cell random probabilities over the spots."
+description: |
+  A negative control: a cell x spot matrix with random weights for every cell, which sum to 1
+  over the spots. Runs the GET_REFERENCE module of scspatialmap with the type `random-probs`
+  (modules/scspatialmap/modules/local/get_reference), as scspatialmap does for its
+  `random-probs` reference. Like the output of Tangram, it is a probability matrix.
+info:
+  preferred_normalization: counts
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Seed of the random number generator.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/get_reference
+runners:
+  - type: nextflow
