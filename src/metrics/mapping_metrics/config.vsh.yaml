@@ -13,8 +13,11 @@ description: |
   not computed.
 
   The list below is the metrics BEASTsim computes for a spot method in spot mode. The labels and
-  directions come from metrics.json of BEASTsim. TODO: the lowest and highest possible value of
-  each metric.
+  directions come from metrics.json of BEASTsim. The lowest and highest possible values follow
+  from the definitions of the metrics: 0 to 1 for hits, the normalized Shannon entropy, the
+  cosine similarities (counts are never negative) and the Jensen-Shannon divergence (log base
+  2); -1 to 1 for the Pearson correlations and SSIM; 0 and no upper limit for the errors,
+  distances, the cross entropy and the difference in Moran's I.
 info:
   metrics:
     - name: hits_c
@@ -26,8 +29,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: hits_c_w
       label: "Hits (W)"
@@ -38,8 +41,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: hits_s
       label: "Hits (S)"
@@ -50,8 +53,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: hits_s_w
       label: "Hits (S,W)"
@@ -62,8 +65,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: dens_ae_s
       label: "Density error (S)"
@@ -74,7 +77,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: dens_ae_s_w
@@ -86,7 +89,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: euc_spot_c
@@ -98,7 +101,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: euc_spot_c_w
@@ -110,7 +113,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: euc_spot_s
@@ -122,7 +125,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: euc_spot_s_w
@@ -134,7 +137,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: cros_c
@@ -146,7 +149,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: cros_c_w
@@ -158,7 +161,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: shan_c
@@ -170,8 +173,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: false
     - name: shan_c_w
       label: "Shannon Entropy (W)"
@@ -182,8 +185,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: false
     - name: rmse_g_s
       label: "RMSE (S)"
@@ -194,7 +197,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_g_s_w
@@ -206,7 +209,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_ct_s
@@ -218,7 +221,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_ct_s_w
@@ -230,7 +233,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_g
@@ -242,7 +245,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_g_w
@@ -254,7 +257,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_ct
@@ -266,7 +269,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_ct_w
@@ -278,7 +281,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_g_s
@@ -290,7 +293,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_g_s_w
@@ -302,7 +305,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_ct_s
@@ -314,7 +317,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_ct_s_w
@@ -326,7 +329,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_g
@@ -338,7 +341,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_g_w
@@ -350,7 +353,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_ct
@@ -362,7 +365,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: mae_ct_w
@@ -374,7 +377,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: pear_g
@@ -386,8 +389,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: pear_g_w
       label: "Correlation (W)"
@@ -398,8 +401,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: pear_ct
       label: "Correlation"
@@ -410,8 +413,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: pear_ct_w
       label: "Correlation (W)"
@@ -422,8 +425,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: cosi_g
       label: "Cosine Similarity"
@@ -434,8 +437,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_g_w
       label: "Cosine Similarity (W)"
@@ -446,8 +449,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_g_s
       label: "Cosine Similarity (S)"
@@ -458,8 +461,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_g_s_w
       label: "Cosine Similarity (S,W)"
@@ -470,8 +473,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_ct
       label: "Cosine Similarity"
@@ -482,8 +485,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_ct_w
       label: "Cosine Similarity (W)"
@@ -494,8 +497,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_ct_s
       label: "Cosine Similarity (S)"
@@ -506,8 +509,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_ct_s_w
       label: "Cosine Similarity (S,W)"
@@ -518,8 +521,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: ssim_ct
       label: "SSIM"
@@ -530,8 +533,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: ssim_ct_w
       label: "SSIM (W)"
@@ -542,8 +545,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: jsd_ct_s
       label: "JSD (S)"
@@ -554,8 +557,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: false
     - name: jsd_ct_s_w
       label: "JSD (S,W)"
@@ -566,8 +569,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: false
     - name: ssim_g
       label: "SSIM"
@@ -578,8 +581,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: ssim_g_w
       label: "SSIM (W)"
@@ -590,8 +593,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: -1
+      max: 1
       maximize: true
     - name: cosi_la_1_0pct_g
       label: "Cosine Similarity (1%)"
@@ -602,8 +605,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_la_1_0pct_g_w
       label: "Cosine Similarity (1%,W)"
@@ -614,8 +617,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_la_10_0pct_g
       label: "Cosine Similarity (10%)"
@@ -626,8 +629,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_la_10_0pct_g_w
       label: "Cosine Similarity (10%,W)"
@@ -638,8 +641,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_la_20_0pct_g
       label: "Cosine Similarity (20%)"
@@ -650,8 +653,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: cosi_la_20_0pct_g_w
       label: "Cosine Similarity (20%,W)"
@@ -662,8 +665,8 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
-      max: "+.inf"
+      min: 0
+      max: 1
       maximize: true
     - name: rmse_la_1_0pct_g
       label: "RMSE (1%)"
@@ -674,7 +677,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_la_1_0pct_g_w
@@ -686,7 +689,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_la_10_0pct_g
@@ -698,7 +701,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_la_10_0pct_g_w
@@ -710,7 +713,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_la_20_0pct_g
@@ -722,7 +725,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: rmse_la_20_0pct_g_w
@@ -734,7 +737,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: moran_spot_g
@@ -746,7 +749,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
     - name: moran_spot_g_w
@@ -758,7 +761,7 @@ info:
       references:
         doi: []
       links: {}
-      min: "-.inf"
+      min: 0
       max: "+.inf"
       maximize: false
 resources:
