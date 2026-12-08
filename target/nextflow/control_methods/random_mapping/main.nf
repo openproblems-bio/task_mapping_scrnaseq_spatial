@@ -3349,7 +3349,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/control_methods/random_mapping",
     "viash_version" : "0.9.7",
-    "git_commit" : "168b8d62c20107b5d7106228ed7328de9986f4ef",
+    "git_commit" : "660817c4476394d18cd462627c23ebc62b768e32",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {

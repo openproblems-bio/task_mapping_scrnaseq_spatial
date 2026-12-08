@@ -1,0 +1,49 @@
+"""Prepare the real MERFISH dataset shipped with BEASTsim for CREATE_PSEUDOSPOTS of scspatialmap.
+
+Input: `real_st_spatialde_merfish.h5ad` from the BEASTsim data bundle (`real-merfish.zip`): 5,799
+cells x 223 genes (the SpatialDE gene panel), integer counts in `.X`, cell positions in
+`.obsm['spatial']`, 20 cell type labels in `.obs['cell_type']`, one of them 'Removed'.
+
+Output: an AnnData with what CREATE_PSEUDOSPOTS reads and nothing else: integer counts in `.X`
+(sparse), positions in `.obsm['spatial']` and `.obs['cell_type']`. Cells labelled 'Removed' are
+dropped: BEASTsim leaves them out of its cell types (what 'Removed' stands for is not
+documented in the bundle; to be confirmed with the BEASTsim authors).
+
+Usage: python beastsim_merfish_prepare.py <input.h5ad> <output.h5ad>
+"""
+
+import sys
+
+import anndata as ad
+import numpy as np
+from scipy import sparse
+
+
+def main(path_in: str, path_out: str) -> None:
+    adata = ad.read_h5ad(path_in)
+
+    keep = (adata.obs["cell_type"].astype(str) != "Removed").to_numpy()
+    adata = adata[keep].copy()
+
+    X = adata.X.toarray() if sparse.issparse(adata.X) else np.asarray(adata.X)
+    if not np.allclose(X, np.round(X)) or X.min() < 0:
+        raise ValueError("expected non-negative integer counts in .X")
+
+    out = ad.AnnData(
+        X=sparse.csr_matrix(np.round(X).astype(np.float32)),
+        obs=adata.obs[["cell_type"]].copy(),
+        var=adata.var[[]].copy(),
+        obsm={"spatial": np.asarray(adata.obsm["spatial"], dtype=np.float64)},
+    )
+    out.obs["cell_type"] = out.obs["cell_type"].astype(str).astype("category")
+    out.obs_names = out.obs_names.astype(str)
+    out.var_names = out.var_names.astype(str)
+    out.obs_names_make_unique()
+
+    print(f"{path_in}: kept {out.n_obs} of {keep.size} cells (dropped 'Removed'), {out.n_vars} genes, "
+          f"{out.obs['cell_type'].nunique()} cell types")
+    out.write_h5ad(path_out, compression="gzip")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
