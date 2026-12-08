@@ -451,9 +451,9 @@ ENV OPENBLAS_NUM_THREADS=4
 ENV MKL_NUM_THREADS=4
 ENV NUMBA_NUM_THREADS=4
 LABEL org.opencontainers.image.description="Companion container for running component metrics collect_scores"
-LABEL org.opencontainers.image.created="2026-12-08T17:51:44Z"
+LABEL org.opencontainers.image.created="2026-12-08T21:37:33Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
-LABEL org.opencontainers.image.revision="b99e10738590953140af60b391532d1dcbc301ad"
+LABEL org.opencontainers.image.revision="fbe4b4cbabb25d2ffa83cb9e298f2dcbfd60a7a8"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

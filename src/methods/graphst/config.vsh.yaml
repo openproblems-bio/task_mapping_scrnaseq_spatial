@@ -1,0 +1,28 @@
+__merge__: /src/api/comp_method.yaml
+name: graphst
+label: GraphST
+summary: Maps single cells onto spatial spots with graph contrastive learning.
+description: |
+  Learns a cell x spot matrix with graph self-supervised contrastive learning over gene
+  expression and spot positions. Runs the GRAPHST module of scspatialmap with its own container
+  (no rounding of the output), with the fixed settings of the module.
+references:
+  doi: 10.1038/s41467-023-36796-3
+links:
+  repository: https://github.com/JinmiaoChenLab/GraphST
+  documentation: https://deepst-tutorials.readthedocs.io/en/latest/
+info:
+  preferred_normalization: counts
+  method_types: [spot]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/graphst
+runners:
+  - type: nextflow

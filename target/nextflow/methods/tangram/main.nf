@@ -3283,7 +3283,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/methods/tangram",
     "viash_version" : "0.9.7",
-    "git_commit" : "b99e10738590953140af60b391532d1dcbc301ad",
+    "git_commit" : "fbe4b4cbabb25d2ffa83cb9e298f2dcbfd60a7a8",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {

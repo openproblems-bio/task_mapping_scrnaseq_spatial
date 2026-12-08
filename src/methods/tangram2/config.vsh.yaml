@@ -1,0 +1,28 @@
+__merge__: /src/api/comp_method.yaml
+name: tangram2
+label: Tangram2
+summary: Maps single cells onto spatial spots with Tangram2.
+description: |
+  Learns a cell x spot probability matrix with Tangram2 (Genentech), the successor of Tangram.
+  Runs the TANGRAM2 module of scspatialmap with its own container, with the fixed settings of
+  the module.
+references:
+  doi: 10.1101/2025.09.28.679077
+links:
+  repository: https://github.com/Genentech/tangram2
+  documentation: https://github.com/Genentech/tangram2
+info:
+  preferred_normalization: counts
+  method_types: [spot]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/tangram2
+runners:
+  - type: nextflow

@@ -1,0 +1,28 @@
+__merge__: /src/api/comp_method.yaml
+name: stem
+label: STEM
+summary: Maps single cells onto spatial spots with transfer learning.
+description: |
+  Embeds cells and spots with a transfer-learning model and returns the softmax cell x spot
+  matrix (the `positions` h5ad of the STEM module of scspatialmap, as its spot mode uses it).
+  Runs with its own container; settings through `ext.args`.
+references:
+  doi: 10.1038/s42003-023-05640-1
+links:
+  repository: https://github.com/WhirlFirst/STEM
+  documentation: https://github.com/WhirlFirst/STEM
+info:
+  preferred_normalization: counts
+  method_types: [spot]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/stem
+runners:
+  - type: nextflow

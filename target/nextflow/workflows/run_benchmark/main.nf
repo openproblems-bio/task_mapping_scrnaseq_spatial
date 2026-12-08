@@ -3367,6 +3367,42 @@ meta = [
       }
     },
     {
+      "name" : "methods/tangram_refined",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/tangram2",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/polyomino",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/graphst",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/stem",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/cytospace",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "metrics/mapping_metrics",
       "repository" : {
         "type" : "local"
@@ -3433,7 +3469,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "b99e10738590953140af60b391532d1dcbc301ad",
+    "git_commit" : "fbe4b4cbabb25d2ffa83cb9e298f2dcbfd60a7a8",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {
@@ -3523,6 +3559,12 @@ include { process_task_results } from "${meta.root_dir}/dependencies/github/open
 include { true_mapping } from "${meta.resources_dir}/../../../nextflow/control_methods/true_mapping/main.nf"
 include { random_mapping } from "${meta.resources_dir}/../../../nextflow/control_methods/random_mapping/main.nf"
 include { tangram } from "${meta.resources_dir}/../../../nextflow/methods/tangram/main.nf"
+include { tangram_refined } from "${meta.resources_dir}/../../../nextflow/methods/tangram_refined/main.nf"
+include { tangram2 } from "${meta.resources_dir}/../../../nextflow/methods/tangram2/main.nf"
+include { polyomino } from "${meta.resources_dir}/../../../nextflow/methods/polyomino/main.nf"
+include { graphst } from "${meta.resources_dir}/../../../nextflow/methods/graphst/main.nf"
+include { stem } from "${meta.resources_dir}/../../../nextflow/methods/stem/main.nf"
+include { cytospace } from "${meta.resources_dir}/../../../nextflow/methods/cytospace/main.nf"
 include { mapping_metrics } from "${meta.resources_dir}/../../../nextflow/metrics/mapping_metrics/main.nf"
 
 // inner workflow
@@ -3540,7 +3582,13 @@ workflow auto {
 methods = [
   true_mapping,
   random_mapping,
-  tangram
+  tangram,
+  tangram_refined,
+  tangram2,
+  polyomino,
+  graphst,
+  stem,
+  cytospace
 ]
 
 // construct list of metrics
