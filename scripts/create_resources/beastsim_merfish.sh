@@ -6,19 +6,17 @@
 # datasets of the task come from a `process_datasets` workflow (see resources.sh).
 #
 # 1. beastsim_merfish_prepare.py drops the cells labelled 'Removed' and keeps the counts, the
-#    positions and the cell types.
+#    cell types and the positions, converted from pixels to microns.
 # 2. CREATE_PSEUDOSPOTS of scspatialmap (`--mode pseudo`) builds the pseudospots and the ground truth.
-#    Layout `grid`: square spots that tile the tissue, side SPACING in the units of the coordinates.
-#    The unit is unknown (not microns: the median distance from a cell to its nearest neighbour is
-#    about 50 units; probably pixels, size not recorded), so spots cannot be given the Visium size in
-#    microns. SPACING 280 gives about 10 cells per spot (499 spots, median 10), like BEASTsim's own
-#    pseudospots for these data (k-means clusters of about 10 cells). Switch to microns when the pixel
-#    size is known. `--min_barcodes 1 --max_barcodes 100` keeps
-#    every spot and so every cell: the defaults (4 and 4, made for the tiny test data) drop every spot
-#    without exactly 4 cells, 90% of the cells here. Setup `all` with `rarify` at ratio 1 does no
-#    downsampling: each spot is the exact sum of its cells' counts.
+#    Layout `grid`: square spots of side 30 um that tile the tissue, so every cell is in a spot,
+#    about 10 cells per spot like BEASTsim's own pseudospots for these data (k-means clusters of
+#    about 10 cells). The Visium size (55 um spots, 100 um apart) is not used: the section is only
+#    0.55 x 1.0 mm, which gives 58 spots holding 27% of the cells. `--min_barcodes 1
+#    --max_barcodes 100` keeps every spot (the defaults 4 and 4, made for the tiny test data, drop
+#    90% of the cells here). Setup `all` with `rarify` at ratio 1 does no downsampling: each spot is
+#    the exact sum of its cells' counts.
 #
-# Usage: [SPACING=280] scripts/create_resources/beastsim_merfish.sh [path to real_st_spatialde_merfish.h5ad]
+# Usage: scripts/create_resources/beastsim_merfish.sh [path to real_st_spatialde_merfish.h5ad]
 # Needs Docker; the preparation runs in the image of the METRICS module (any image with anndata
 # and scipy will do, set PREP_IMAGE).
 
@@ -29,8 +27,8 @@ set -e
 
 INPUT=$(realpath "${1:-$HOME/data/real_st_spatialde_merfish.h5ad}")
 [ -f "$INPUT" ] || { echo "input not found: $INPUT" >&2; exit 1; }
-SPACING=${SPACING:-280}
 ID=beastsim_merfish
+SPACING=30   # side of the grid spots in microns
 OUT=resources/task_mapping_scrnaseq_spatial/$ID
 TMP=temp/create_resources/$ID
 IMAGE=${PREP_IMAGE:-local/scspatialmap-metrics-beast:cell-mapping-benchmark}
@@ -73,11 +71,13 @@ printf 'sample,spatial\n%s,%s\n' "$ID" "$TMP/${ID}_input.h5ad" > "$TMP/sampleshe
 
 PS=$TMP/out/benchmark/pseudospots/$ID
 
-# every prepared cell must be in a kept spot
-N_TOTAL=$(awk -F, '$1=="total"{print $2}' "$PS/${ID}_qc.csv")
-N_IN=$(awk -F, '$1=="in_spatial_data"{print $2}' "$PS/${ID}_qc.csv")
-if [ -z "$N_IN" ] || [ "$N_IN" != "$N_TOTAL" ]; then
-  echo "only $N_IN of $N_TOTAL cells are in a kept spot (see $PS/${ID}_qc.csv)" >&2
+# with the grid layout every cell goes to its nearest spot centre, so every cell must be in a kept spot
+qc() { awk -F, -v k="$1" '$1==k{print $2}' "$PS/${ID}_qc.csv"; }
+N_TOTAL=$(qc total)
+N_IN=$(qc in_spatial_data)
+N_BETWEEN=$(qc not_in_spot)
+if [ -z "$N_TOTAL" ] || [ "$N_IN" != "$N_TOTAL" ]; then
+  echo "only ${N_IN:-?} of ${N_TOTAL:-?} cells are in a kept spot (see $PS/${ID}_qc.csv)" >&2
   exit 1
 fi
 
@@ -94,9 +94,9 @@ cp "$PS/${ID}_qc.csv" "$OUT/qc.csv"
   echo "created: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "task_commit: $(git rev-parse HEAD)"
   echo "scspatialmap_commit: $(git -C modules/scspatialmap rev-parse HEAD)"
-  echo "spacing_unit: coordinate units of the input (unknown, not microns); 280 chosen for about 10 cells per spot"
+  echo "units: microns (input pixels x 0.108947, see beastsim_merfish_prepare.py)"
   echo "create_pseudospots: {mode: pseudo, tool: spot, method: grid, spacing: $SPACING, min_barcodes: 1, max_barcodes: 100, setups: all, aggregation: rarify, seq_depth_ratio: 1}"
-  echo "cells_in_spots: $N_IN"
+  echo "cells: {total: $N_TOTAL, in_spots: $N_IN, between_spots: $N_BETWEEN}"
 } > "$OUT/provenance.yaml"
 
-echo "Dataset $ID written to $OUT ($N_IN cells)"
+echo "Dataset $ID written to $OUT ($N_IN of $N_TOTAL cells in spots, $N_BETWEEN between spots)"
