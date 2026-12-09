@@ -3552,7 +3552,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "b78273949e63ac22d92170f679d9b491cc7a7fd6",
+    "git_commit" : "b895821efdcaaf0bd2635744ea72efe3ae73b7db",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {
@@ -3694,6 +3694,15 @@ methods = [
 metrics = [
   mapping_metrics
 ]
+
+// turn Groovy GStrings (e.g. interpolated argument defaults in component
+// configs) into plain strings, so the results YAML loads in any YAML reader
+def plainStrings(obj) {
+  if (obj instanceof GString) return obj.toString()
+  if (obj instanceof Map) return obj.collectEntries{ k, v -> [(plainStrings(k)): plainStrings(v)] }
+  if (obj instanceof Collection) return obj.collect{ plainStrings(it) }
+  return obj
+}
 
 // the kind of prediction a method returns, from its info.method_types: 'spot' (a cell x spot
 // matrix) or 'sc' (a position for each cell)
@@ -4030,7 +4039,7 @@ workflow run_wf {
       ]
       def results_dir = tempDir("results")
       results.each{ filename, data ->
-        results_dir.resolve(filename).write(toYamlBlob(data))
+        results_dir.resolve(filename).write(toYamlBlob(plainStrings(data)))
       }
 
       [ids[0], [output_results: results_dir, _meta: merged._meta]]

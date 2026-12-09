@@ -33,6 +33,15 @@ metrics = [
   mapping_metrics
 ]
 
+// turn Groovy GStrings (e.g. interpolated argument defaults in component
+// configs) into plain strings, so the results YAML loads in any YAML reader
+def plainStrings(obj) {
+  if (obj instanceof GString) return obj.toString()
+  if (obj instanceof Map) return obj.collectEntries{ k, v -> [(plainStrings(k)): plainStrings(v)] }
+  if (obj instanceof Collection) return obj.collect{ plainStrings(it) }
+  return obj
+}
+
 // the kind of prediction a method returns, from its info.method_types: 'spot' (a cell x spot
 // matrix) or 'sc' (a position for each cell)
 def methodType(comp) {
@@ -368,7 +377,7 @@ workflow run_wf {
       ]
       def results_dir = tempDir("results")
       results.each{ filename, data ->
-        results_dir.resolve(filename).write(toYamlBlob(data))
+        results_dir.resolve(filename).write(toYamlBlob(plainStrings(data)))
       }
 
       [ids[0], [output_results: results_dir, _meta: merged._meta]]
