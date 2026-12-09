@@ -159,6 +159,11 @@ dependencies:
   - name: methods/graphst
   - name: methods/stem
   - name: methods/cytospace
+  - name: methods/stem_positions
+  - name: methods/simo
+  - name: methods/spatrio
+  - name: methods/celltrek
+  - name: methods/cmap
   - name: metrics/mapping_metrics
 
 runners:

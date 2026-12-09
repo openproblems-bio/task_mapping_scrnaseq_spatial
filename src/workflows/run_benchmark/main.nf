@@ -20,7 +20,12 @@ methods = [
   polyomino,
   graphst,
   stem,
-  cytospace
+  cytospace,
+  stem_positions,
+  simo,
+  spatrio,
+  celltrek,
+  cmap
 ]
 
 // construct list of metrics

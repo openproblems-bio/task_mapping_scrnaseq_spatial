@@ -1,0 +1,29 @@
+__merge__: /src/api/comp_method.yaml
+name: stem_positions
+label: STEM (positions)
+summary: Predicts a position for every single cell with transfer learning.
+description: |
+  Embeds cells and spots with a transfer-learning model and predicts a position for every cell
+  (the `positions` h5ad of the STEM module of scspatialmap, as its single-cell mode uses it).
+  The same model as the spot method `stem`, scored on its positions. Runs with its own
+  container; settings through `ext.args`.
+references:
+  doi: 10.1038/s42003-023-05640-1
+links:
+  repository: https://github.com/WhirlFirst/STEM
+  documentation: https://github.com/WhirlFirst/STEM
+info:
+  preferred_normalization: counts
+  method_types: [sc]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/stem
+runners:
+  - type: nextflow

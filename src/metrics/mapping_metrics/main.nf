@@ -51,6 +51,9 @@ workflow run_wf {
       sc: meta.type == "sc"
     }
 
+  // the mode goes to the module as scspatialmap passes it, but BEASTsim itself tells the kind of
+  // tool from the prediction (a spot tool has layers['probs']) and computes the sc and spot metrics
+  // of a position prediction alike; the split in two processes only keeps them apart in the trace
   METRICS_SPOT(predictions_ch.spot, ["spot"] + metrics_settings)
   METRICS_SC(predictions_ch.sc, ["sc"] + metrics_settings)
 

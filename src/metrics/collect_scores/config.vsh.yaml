@@ -5,9 +5,10 @@ summary: "Turns the metric files of the scspatialmap METRICS module into a score
 description: |
   A helper of the `mapping_metrics` metric. It reads the summary file (`*_summary.json`) that the
   METRICS module of scspatialmap writes, in which BEASTsim gives every metric as the mean over its
-  items (cells, spots, genes or cell types) for every seed; other files are skipped. A metric of
+  items (cells, spots, genes or cell types) that have a value, for every seed; other files are skipped. A metric of
   single cells is given for all cells and for the cells in a spot; the second gets the suffix
-  `_in_spot`. Run-to-run metrics (`-rr`) are left out, as every run of the task has one seed. The
+  `_in_spot`. Run-to-run metrics (`-rr`) are left out, as every run of the task has one seed, and so is
+  `reach_c` for all cells (no good direction on a Visium layout). The
   value of a metric is the mean over the seeds, written as it is, without scaling. The metric names of BEASTsim are turned into ids that OpenProblems
   accepts: lower case, `%` becomes `pct` and every other sign becomes `_`
   (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`).

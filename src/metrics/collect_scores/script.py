@@ -36,6 +36,10 @@ for path in par["input"]:
   for result in results:
     if result.get("mean") is None:
       continue
+    # the share of all cells placed outside every spot: no good direction on a Visium layout,
+    # where most true cells lie between spots (kept for the cells in a spot)
+    if result["metric"] == "reach_c" and result.get("cells", "all") == "all":
+      continue
     # run-to-run metrics compare the seeds of a run; every run of the task has one seed
     if re.search(r"(^|[-_])rr([-_]|$)", result["metric"]):
       continue

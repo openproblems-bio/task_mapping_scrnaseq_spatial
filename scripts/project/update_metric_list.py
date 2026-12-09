@@ -44,6 +44,16 @@ RANGES = [
   (r"^(euc-|rmse|mae|cros_|dens-|moran)", 0, float("inf"), False),  # errors, distances, cross entropy
 ]
 
+# metrics whose direction needs a word more
+SPECIAL = {
+  "shan_c": "Lower means sharper weights (more certain), which is not by itself more correct.",
+}
+
+# BEASTsim metrics left out of the task: the share of all cells placed outside every spot has no
+# good direction on a Visium layout, where most true cells lie between spots; the same share for
+# the cells in a spot (reach_c_in_spot) is kept
+LEFT_OUT = {("reach_c", False)}
+
 # what the reduction to one value is over, from the last letter group of the BEASTsim name
 OVER = {"c": "every cell", "s": "every spot", "g": "every gene", "ct": "every cell type"}
 
@@ -61,11 +71,14 @@ def describe(name, info, in_spot):
     raise ValueError(f"no range known for the BEASTsim metric {name}: add it to RANGES")
   lo, hi, up = match
   sc_only = "floor_sc" in info and "floor_spot" not in info
+  spot_only = "floor_spot" in info and "floor_sc" not in info
   if sc_only:
     on = ("the predicted position of every single cell (methods of type `sc`), for the cells "
           + ("that lie in a spot in the ground truth" if in_spot else "of the dataset"))
   elif weights:
     on = "the cell x spot weights of a spot method (layers['probs'])"
+  elif spot_only:
+    on = "the one-hot assignment of every cell to its spot with the highest weight (spot methods only)"
   else:
     on = ("the one-hot assignment of every cell to a spot: for a spot method its spot with the "
           "highest weight, for a single-cell method the spot its predicted position falls in")
@@ -79,7 +92,8 @@ def describe(name, info, in_spot):
     "summary": f"BEASTsim metric {name}{' on the cells in a spot' if in_spot else ''}, the mean over {OVER[level]}.",
     "description": (
       f"The BEASTsim metric `{name}` ({info['kind']}), computed on {on}, and reduced to the "
-      f"mean over {OVER[level]}. {'Higher' if up else 'Lower'} is better."
+      f"mean over {OVER[level]} with a value (e.g. a cell that is placed, or placed in a spot). "
+      + (SPECIAL.get(base) or f"{'Higher' if up else 'Lower'} is better.")
     ),
     "references": {"doi": []},
     "links": {},
@@ -95,7 +109,8 @@ def main():
   for name, info in metrics_json.items():
     if "-rr" in name or "_rr" in name:
       continue
-    entries.append(describe(name, info, False))
+    if (name, False) not in LEFT_OUT:
+      entries.append(describe(name, info, False))
     if name.endswith("_c") and "floor_sc" in info and "floor_spot" not in info:
       entries.append(describe(name, info, True))
   ids = [e["name"] for e in entries]
@@ -104,7 +119,7 @@ def main():
 
   if len(sys.argv) > 2:
     scores = {r["method_id"]: dict(zip(r["metric_ids"], r["metric_values"])) for r in yaml.safe_load(open(sys.argv[2]))}
-    produced = {m for v in scores.values() for m in v if "_rr" not in m}
+    produced = {m for v in scores.values() for m in v if "_rr" not in m and m != "reach_c"}
     missing = produced - set(ids)
     if missing:
       raise ValueError(f"metrics of the run that are not in metrics.json: {sorted(missing)}")

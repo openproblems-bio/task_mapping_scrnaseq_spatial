@@ -76,7 +76,7 @@ pseudospots() {
       --outdir "$2"
   )
 }
-rm -rf "$TMP/out_sc"
+rm -rf "$TMP/out_sc"   # out is removed above
 pseudospots spot out
 pseudospots sc out_sc
 
@@ -87,7 +87,7 @@ qc() { awk -F, -v k="$1" '$1==k{print $2}' "$PS/${ID}_qc.csv"; }
 N_TOTAL=$(qc total)
 N_IN=$(qc in_spatial_data)
 N_BETWEEN=$(qc not_in_spot)
-if [ -z "$N_TOTAL" ] || [ $((N_IN + N_BETWEEN)) != "$N_TOTAL" ]; then
+if [ -z "$N_TOTAL" ] || [ $((${N_IN:-0} + ${N_BETWEEN:-0})) != "$N_TOTAL" ]; then
   echo "${N_IN:-?} cells in spots and ${N_BETWEEN:-?} between spots do not add up to ${N_TOTAL:-?} (see $PS/${ID}_qc.csv)" >&2
   exit 1
 fi
