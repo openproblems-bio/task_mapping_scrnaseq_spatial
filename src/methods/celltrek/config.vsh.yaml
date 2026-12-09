@@ -1,13 +1,12 @@
 __merge__: /src/api/comp_method.yaml
 name: celltrek
 label: CellTrek
-summary: Predicts a position for every single cell by co-embedding and metric learning.
+summary: Predicts a position for each single cell by co-embedding and metric learning.
 description: |
   Co-embeds the single cells and the spots, learns the spatial distances with a random forest
-  and places every cell near its closest spots, repelling cells that land on the same point.
+  and places each cell near its closest spots, repelling cells that land on the same point; cells farther than its distance threshold are left without a position.
   Runs the CELLTREK module of scspatialmap with its own container; settings through `ext.args`.
-  The repel radius (`--repel_r`) is in the units of the spatial data: its default of 20 was set
-  for Visium image pixels, about 0.12 of the spot spacing, so a run sets it to 0.12 of the spot
+  The repel radius (`--repel_r`) is in the units of the spatial data: scspatialmap's default of 20 is in Visium image pixels (CellTrek's own default is 5), about 0.12 of the spot spacing, so a run sets it to 0.12 of the spot
   spacing of the dataset.
 references:
   doi: 10.1038/s41587-022-01233-1

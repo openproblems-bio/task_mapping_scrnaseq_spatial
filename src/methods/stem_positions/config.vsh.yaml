@@ -1,11 +1,10 @@
 __merge__: /src/api/comp_method.yaml
 name: stem_positions
 label: STEM (positions)
-summary: Predicts a position for every single cell with transfer learning.
+summary: Predicts a position for each single cell with transfer learning.
 description: |
-  Embeds cells and spots with a transfer-learning model and predicts a position for every cell
-  (the `positions` h5ad of the STEM module of scspatialmap, as its single-cell mode uses it).
-  The same model as the spot method `stem`, scored on its positions. Runs with its own
+  Embeds cells and spots with a transfer-learning model and predicts a position for each cell (the `positions` h5ad of the STEM module of scspatialmap, as its single-cell mode uses it).
+  The same method as the spot method `stem`, trained on all cells of the dataset and scored on its positions. Runs with its own
   container; settings through `ext.args`.
 references:
   doi: 10.1038/s42003-023-05640-1

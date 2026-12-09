@@ -1,10 +1,10 @@
 __merge__: /src/api/comp_method.yaml
 name: simo
 label: SIMO
-summary: Predicts a position for every single cell by probabilistic alignment.
+summary: Predicts a position for each single cell by probabilistic alignment.
 description: |
   Aligns single cells to the spatial data by probabilistic alignment (optimal transport) and
-  predicts a position for every cell. Runs the SIMO module of scspatialmap with its own
+  predicts a position for each cell (cells it cannot place are left without one). Runs the SIMO module of scspatialmap with its own
   container; settings through `ext.args`.
 references:
   doi: 10.1038/s41467-025-56523-4
