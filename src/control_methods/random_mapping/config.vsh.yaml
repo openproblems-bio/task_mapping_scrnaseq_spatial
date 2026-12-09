@@ -9,6 +9,7 @@ description: |
   `random-probs` reference. Like the output of Tangram, it is a probability matrix.
 info:
   preferred_normalization: counts
+  method_types: [spot]
 arguments:
   - name: --seed
     type: integer

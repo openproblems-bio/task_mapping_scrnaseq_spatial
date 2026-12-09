@@ -3052,7 +3052,7 @@ meta = [
           "name" : "--input_sc",
           "label" : "Single-cell data",
           "summary" : "The single cells to map, with their counts and cell types.",
-          "description" : "The single-cell reference: one row per cell. For a spot dataset, these are the cells that lie\nin a kept spot of the spatial data. Made by `create_pseudospots` of scspatialmap\n(`<id>_sc.h5ad`).\n",
+          "description" : "The single-cell reference: one row per cell. These are the cells that lie in a kept spot of the\nspatial data; methods of type `sc` get all cells instead (`file_sc_all.yaml`), if given. Made by `create_pseudospots` of scspatialmap\n(`<id>_sc.h5ad`).\n",
           "info" : {
             "format" : {
               "type" : "h5ad",
@@ -3078,6 +3078,41 @@ meta = [
           "must_exist" : true,
           "create_parent" : true,
           "required" : true,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "file",
+          "name" : "--input_sc_all",
+          "label" : "All single cells",
+          "summary" : "All cells of the dataset, including the cells between spots, for single-cell methods.",
+          "description" : "The single cells for the methods that predict a position for each cell (method type `sc`):\nevery cell of the dataset, also the cells that lie between the spots of the spatial data. Made\nby `create_pseudospots` of scspatialmap with `--tool sc` (`<id>_sc.h5ad` of that run). Optional:\nfor a layout without gaps between spots (e.g. `grid`) it holds the same cells as the single-cell\ndata, and the single-cell data is used when it is not given.\n",
+          "info" : {
+            "format" : {
+              "type" : "h5ad",
+              "X" : {
+                "name" : "counts",
+                "type" : "integer",
+                "description" : "Raw counts",
+                "required" : true
+              },
+              "obs" : [
+                {
+                  "type" : "string",
+                  "name" : "cell_type",
+                  "description" : "Cell type of each cell",
+                  "required" : true
+                }
+              ]
+            }
+          },
+          "example" : [
+            "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc_all.h5ad"
+          ],
+          "must_exist" : true,
+          "create_parent" : true,
+          "required" : false,
           "direction" : "input",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3361,6 +3396,24 @@ meta = [
       }
     },
     {
+      "name" : "control_methods/true_positions",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "control_methods/random_shuffle_positions",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "control_methods/random_uniform_positions",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "methods/tangram",
       "repository" : {
         "type" : "local"
@@ -3398,6 +3451,36 @@ meta = [
     },
     {
       "name" : "methods/cytospace",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/stem_positions",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/simo",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/spatrio",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/celltrek",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods/cmap",
       "repository" : {
         "type" : "local"
       }
@@ -3469,7 +3552,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "03c055ddb5137da92fa0597cc5ad62fb0c9422dd",
+    "git_commit" : "b78273949e63ac22d92170f679d9b491cc7a7fd6",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {
@@ -3558,6 +3641,9 @@ include { extract_uns_metadata } from "${meta.root_dir}/dependencies/github/open
 include { process_task_results } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/reporting/process_task_results/main.nf"
 include { true_mapping } from "${meta.resources_dir}/../../../nextflow/control_methods/true_mapping/main.nf"
 include { random_mapping } from "${meta.resources_dir}/../../../nextflow/control_methods/random_mapping/main.nf"
+include { true_positions } from "${meta.resources_dir}/../../../nextflow/control_methods/true_positions/main.nf"
+include { random_shuffle_positions } from "${meta.resources_dir}/../../../nextflow/control_methods/random_shuffle_positions/main.nf"
+include { random_uniform_positions } from "${meta.resources_dir}/../../../nextflow/control_methods/random_uniform_positions/main.nf"
 include { tangram } from "${meta.resources_dir}/../../../nextflow/methods/tangram/main.nf"
 include { tangram_refined } from "${meta.resources_dir}/../../../nextflow/methods/tangram_refined/main.nf"
 include { tangram2 } from "${meta.resources_dir}/../../../nextflow/methods/tangram2/main.nf"
@@ -3565,6 +3651,11 @@ include { polyomino } from "${meta.resources_dir}/../../../nextflow/methods/poly
 include { graphst } from "${meta.resources_dir}/../../../nextflow/methods/graphst/main.nf"
 include { stem } from "${meta.resources_dir}/../../../nextflow/methods/stem/main.nf"
 include { cytospace } from "${meta.resources_dir}/../../../nextflow/methods/cytospace/main.nf"
+include { stem_positions } from "${meta.resources_dir}/../../../nextflow/methods/stem_positions/main.nf"
+include { simo } from "${meta.resources_dir}/../../../nextflow/methods/simo/main.nf"
+include { spatrio } from "${meta.resources_dir}/../../../nextflow/methods/spatrio/main.nf"
+include { celltrek } from "${meta.resources_dir}/../../../nextflow/methods/celltrek/main.nf"
+include { cmap } from "${meta.resources_dir}/../../../nextflow/methods/cmap/main.nf"
 include { mapping_metrics } from "${meta.resources_dir}/../../../nextflow/metrics/mapping_metrics/main.nf"
 
 // inner workflow
@@ -3582,19 +3673,34 @@ workflow auto {
 methods = [
   true_mapping,
   random_mapping,
+  true_positions,
+  random_shuffle_positions,
+  random_uniform_positions,
   tangram,
   tangram_refined,
   tangram2,
   polyomino,
   graphst,
   stem,
-  cytospace
+  cytospace,
+  stem_positions,
+  simo,
+  spatrio,
+  celltrek,
+  cmap
 ]
 
 // construct list of metrics
 metrics = [
   mapping_metrics
 ]
+
+// the kind of prediction a method returns, from its info.method_types: 'spot' (a cell x spot
+// matrix) or 'sc' (a position for each cell)
+def methodType(comp) {
+  def types = comp.config.info.method_types ?: ["spot"]
+  types.contains("sc") ? "sc" : "spot"
+}
 
 // the file names of the outputs that can be stored with --store_steps
 store_filenames = [
@@ -3662,6 +3768,7 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           component_uid: component_uids[comp.config.namespace + "/" + comp.config.name],
           dataset_artifacts: [
             sc: laminUri(state.input_sc),
+            sc_all: state.input_sc_all ? laminUri(state.input_sc_all) : null,
             sp: laminUri(state.input_sp),
             solution: laminUri(state.input_solution)
           ]
@@ -3743,8 +3850,10 @@ workflow run_wf {
       // use 'fromState' to fetch the arguments the component requires from the overall state,
       // along with the paramset arguments (if any)
       fromState: { id, state, comp ->
+        // single-cell methods get all cells of the dataset, if it has a file of them
+        def sc = methodType(comp) == "sc" && state.input_sc_all ? state.input_sc_all : state.input_sc
         def new_args = [
-          input_sc: state.input_sc,
+          input_sc: sc,
           input_sp: state.input_sp
         ]
         if (comp.config.info.type == "control_method") {
@@ -3757,6 +3866,7 @@ workflow run_wf {
       toState: { id, output, state, comp ->
         state + [
           method_id: comp.config.name,
+          method_type: methodType(comp),
           method_run_id: id,
           method_output: output.output
         ]
@@ -3777,6 +3887,10 @@ workflow run_wf {
         [
           input_solution: state.input_solution,
           input_prediction: state.method_output,
+          prediction_type: state.method_type,
+          // positions can only be scored on a grid or visium layout; for other layouts the
+          // metric fails for sc methods, which is recorded as a failed run
+          layout: state.dataset_uns.spot_geometry?.method ?: "grid",
           dataset_id: state.dataset_uns.dataset_id,
           method_id: state.method_id
         ]

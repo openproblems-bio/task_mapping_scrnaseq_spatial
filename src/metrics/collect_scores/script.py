@@ -1,60 +1,61 @@
 import json
 import re
 
-import pandas as pd
-
 ## VIASH START
 par = {
-  "input": ["metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_spot_c.csv"],
+  "input": ["metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json"],
   "dataset_id": "tiny_spot",
   "method_id": "tangram",
   "output": "score.json",
 }
 ## VIASH END
 
-# the columns a metric file of BEASTsim starts with (BEASTsim
-# modules/benchmarking/cell_mapping/utils/tables.py: IDENTITY + seed, id)
-IDENTITY = ["dataset", "setup", "tool", "tool_kind", "mode", "level", "seed", "id"]
 
-
-def metric_id(name):
-  """The BEASTsim metric name as an OpenProblems id: lower case letters, digits and _."""
-  return re.sub(r"[^a-z0-9_]", "_", name.lower().replace("%", "pct"))
-
-
-def reduce_metrics(table):
+def metric_id(name, cells):
   """
-  One value per metric, as `reduce_tables` of BEASTsim does with the statistic mean: the mean
-  over the items (cells, spots, genes or cell types) for every seed, then the mean over the
-  seeds. Rows without a seed (run-to-run metrics) form a group of their own. Values that are
-  not numbers are left out, and a metric without any value gives no value.
+  The BEASTsim metric name as an OpenProblems id: lower case letters, digits and _. A metric of
+  single cells is computed on all cells and again on the cells in a spot (`cells`: `in_spot`);
+  the second gets the suffix `_in_spot`.
   """
-  long = table.melt(id_vars=IDENTITY, var_name="metric")
-  long["value"] = pd.to_numeric(long["value"], errors="coerce")
-  long = long.dropna(subset=["value"])
-  per_seed = long.groupby(["metric", "seed"], sort=False, dropna=False)["value"].mean()
-  return per_seed.groupby(level="metric", sort=False).mean()
+  new_id = re.sub(r"[^a-z0-9_]", "_", name.lower().replace("%", "pct"))
+  if cells and cells != "all":
+    new_id += "_" + re.sub(r"[^a-z0-9_]", "_", cells.lower())
+  return new_id
 
 
-print("Read the metric files", flush=True)
-values = {}
+print("Read the summary files", flush=True)
+# per metric, the mean over the items of every seed, as BEASTsim reduces it in summary.json
+per_seed = {}
 for path in par["input"]:
-  columns = list(pd.read_csv(path, nrows=0).columns)
-  if columns[: len(IDENTITY)] != IDENTITY:
-    print(f"  {path}: not a metric file, skipped", flush=True)
+  if not str(path).endswith("_summary.json"):
     continue
-  table = pd.read_csv(path, dtype={column: str for column in IDENTITY[:6]})
-  print(f"  {path}: {len(table)} rows, {len(columns) - len(IDENTITY)} metrics", flush=True)
-  for name, value in reduce_metrics(table).items():
-    new_id = metric_id(name)
-    if new_id in values:
-      raise ValueError(f"metric {name} ({new_id}) is in more than one metric file")
-    values[new_id] = float(value)
+  with open(path) as f:
+    summary = json.load(f)
+  results = summary.get("results", [])
+  print(f"  {path}: {len(results)} results", flush=True)
+  for result in results:
+    if result.get("mean") is None:
+      continue
+    # the share of all cells placed outside every spot: no good direction on a Visium layout,
+    # where most true cells lie between spots (kept for the cells in a spot)
+    if result["metric"] == "reach_c" and result.get("cells", "all") == "all":
+      continue
+    # run-to-run metrics compare the seeds of a run; every run of the task has one seed
+    if re.search(r"(^|[-_])rr([-_]|$)", result["metric"]):
+      continue
+    key = metric_id(result["metric"], result.get("cells"))
+    per_seed.setdefault(key, {})
+    seed = result.get("seed")
+    if seed in per_seed[key]:
+      raise ValueError(f"metric {result['metric']} ({key}) appears twice for seed {seed}")
+    per_seed[key][seed] = float(result["mean"])
 
-if not values:
-  raise ValueError("no metric value found in the input files")
+if not per_seed:
+  raise ValueError("no metric value found in the summary files")
 
 print("Write the scores", flush=True)
+# the mean over the seeds; one seed per run in this task
+values = {key: sum(seeds.values()) / len(seeds) for key, seeds in per_seed.items()}
 metric_ids = sorted(values)
 output = {
   "dataset_id": par["dataset_id"],

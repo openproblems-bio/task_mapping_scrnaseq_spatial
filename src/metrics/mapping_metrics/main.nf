@@ -1,12 +1,17 @@
-include { ASSIGNMENT } from "${meta.resources_dir}/assignment/main.nf"
-include { METRICS } from "${meta.resources_dir}/metrics/main.nf"
+include { ASSIGNMENT as ASSIGN_SPOT } from "${meta.resources_dir}/assignment/main.nf"
+include { ASSIGNMENT as ASSIGN_SC } from "${meta.resources_dir}/assignment/main.nf"
+include { METRICS as METRICS_SPOT } from "${meta.resources_dir}/metrics/main.nf"
+include { METRICS as METRICS_SC } from "${meta.resources_dir}/metrics/main.nf"
 
 // the settings of the spot test profile of scspatialmap (conf/test_spot.config), the others
-// as the defaults in its nextflow.config: [mode, metrics, overlap_k_values, geometry_k_values,
-// density_radii, pct_least_abundant_genes]
-metrics_settings = ["spot", "all", "50,100,150", "10,30", "200,300", "0.01,0.1,0.2"]
-// to_categorical_methods = 'max' in the test profile: every cell to its spot with the highest weight
-assignment_method = "max"
+// as the defaults in its nextflow.config: [metrics, overlap_k_values, geometry_k_values,
+// density_radii, pct_least_abundant_genes]; the mode ('spot' or 'sc') goes in front
+metrics_settings = ["all", "50,100,150", "10,30", "200,300", "0.01,0.1,0.2"]
+// to_categorical_methods = 'max' in the test profile: every cell to its spot with the highest
+// weight. a position (sc) is assigned to the spot it falls in, with the layout and spot size in
+// the ground truth; the module then only checks the name of the layout and puts it in the tool
+// name, `<tool>-<layout>` as in scspatialmap
+spot_assignment = "max"
 
 workflow run_wf {
   take:
@@ -20,21 +25,40 @@ workflow run_wf {
   // score file gets the method id itself
   assignment_ch = input_ch
     | map { id, state ->
-      def meta = [id: state.dataset_id.replaceAll(/[^A-Za-z0-9_-]/, "_"), run_id: id]
-      def tool = "${state.method_id.replace('_', '-')}-${assignment_method}".toString()
-      [meta, state.input_prediction, tool, [], assignment_method]
+      def type = state.prediction_type ?: "spot"
+      def method = type == "sc" ? state.layout : spot_assignment
+      def meta = [id: state.dataset_id.replaceAll(/[^A-Za-z0-9_-]/, "_"), run_id: id, type: type]
+      def tool = "${state.method_id.replace('_', '-')}-${method}".toString()
+      // a position is assigned to a spot with the layout of the ground truth
+      def gt = type == "sc" ? state.input_solution : []
+      [meta, state.input_prediction, tool, gt, method]
+    }
+    | branch { meta, pred, tool, gt, method ->
+      spot: meta.type == "spot"
+      sc: meta.type == "sc"
     }
 
-  ASSIGNMENT(assignment_ch, "spot")
+  ASSIGN_SPOT(assignment_ch.spot, "spot")
+  ASSIGN_SC(assignment_ch.sc, "sc")
 
-  metrics_ch = ASSIGNMENT.out.predictions
+  predictions_ch = ASSIGN_SPOT.out.predictions
+    | mix(ASSIGN_SC.out.predictions)
     | map { meta, tool, predictions -> [meta.run_id, meta, tool, predictions] }
     | join(input_ch)
     | map { run_id, meta, tool, predictions, state -> [meta, tool, predictions, state.input_solution] }
+    | branch { meta, tool, predictions, gt ->
+      spot: meta.type == "spot"
+      sc: meta.type == "sc"
+    }
 
-  METRICS(metrics_ch, metrics_settings)
+  // the mode goes to the module as scspatialmap passes it, but BEASTsim itself tells the kind of
+  // tool from the prediction (a spot tool has layers['probs']) and computes the sc and spot metrics
+  // of a position prediction alike; the split in two processes only keeps them apart in the trace
+  METRICS_SPOT(predictions_ch.spot, ["spot"] + metrics_settings)
+  METRICS_SC(predictions_ch.sc, ["sc"] + metrics_settings)
 
-  output_ch = METRICS.out.results
+  output_ch = METRICS_SPOT.out.results
+    | mix(METRICS_SC.out.results)
     | map { meta, csvs -> [meta.run_id, [metric_files: csvs instanceof List ? csvs : [csvs]]] }
     | join(input_ch)
     | map { id, metric_state, state -> [id, state + metric_state] }

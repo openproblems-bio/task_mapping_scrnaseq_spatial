@@ -11,19 +11,34 @@ workflow auto {
 methods = [
   true_mapping,
   random_mapping,
+  true_positions,
+  random_shuffle_positions,
+  random_uniform_positions,
   tangram,
   tangram_refined,
   tangram2,
   polyomino,
   graphst,
   stem,
-  cytospace
+  cytospace,
+  stem_positions,
+  simo,
+  spatrio,
+  celltrek,
+  cmap
 ]
 
 // construct list of metrics
 metrics = [
   mapping_metrics
 ]
+
+// the kind of prediction a method returns, from its info.method_types: 'spot' (a cell x spot
+// matrix) or 'sc' (a position for each cell)
+def methodType(comp) {
+  def types = comp.config.info.method_types ?: ["spot"]
+  types.contains("sc") ? "sc" : "spot"
+}
 
 // the file names of the outputs that can be stored with --store_steps
 store_filenames = [
@@ -91,6 +106,7 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           component_uid: component_uids[comp.config.namespace + "/" + comp.config.name],
           dataset_artifacts: [
             sc: laminUri(state.input_sc),
+            sc_all: state.input_sc_all ? laminUri(state.input_sc_all) : null,
             sp: laminUri(state.input_sp),
             solution: laminUri(state.input_solution)
           ]
@@ -172,8 +188,10 @@ workflow run_wf {
       // use 'fromState' to fetch the arguments the component requires from the overall state,
       // along with the paramset arguments (if any)
       fromState: { id, state, comp ->
+        // single-cell methods get all cells of the dataset, if it has a file of them
+        def sc = methodType(comp) == "sc" && state.input_sc_all ? state.input_sc_all : state.input_sc
         def new_args = [
-          input_sc: state.input_sc,
+          input_sc: sc,
           input_sp: state.input_sp
         ]
         if (comp.config.info.type == "control_method") {
@@ -186,6 +204,7 @@ workflow run_wf {
       toState: { id, output, state, comp ->
         state + [
           method_id: comp.config.name,
+          method_type: methodType(comp),
           method_run_id: id,
           method_output: output.output
         ]
@@ -206,6 +225,10 @@ workflow run_wf {
         [
           input_solution: state.input_solution,
           input_prediction: state.method_output,
+          prediction_type: state.method_type,
+          // positions can only be scored on a grid or visium layout; for other layouts the
+          // metric fails for sc methods, which is recorded as a failed run
+          layout: state.dataset_uns.spot_geometry?.method ?: "grid",
           dataset_id: state.dataset_uns.dataset_id,
           method_id: state.method_id
         ]

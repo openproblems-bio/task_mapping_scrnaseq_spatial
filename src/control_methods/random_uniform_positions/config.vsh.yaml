@@ -1,0 +1,23 @@
+__merge__: /src/api/comp_control_method.yaml
+name: random_uniform_positions
+label: Random uniform positions
+summary: "A negative control that places every cell at a random point of the tissue's bounding box."
+description: |
+  A negative control for single-cell methods: every cell at a uniformly random position in the
+  bounding box of the true positions. Runs the GET_REFERENCE module of scspatialmap with the
+  type `random-uniform`.
+info:
+  preferred_normalization: counts
+  method_types: [sc]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the positions.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/get_reference
+runners:
+  - type: nextflow

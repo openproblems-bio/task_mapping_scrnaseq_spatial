@@ -3052,7 +3052,7 @@ meta = [
           "name" : "--input_sc",
           "label" : "Single-cell data",
           "summary" : "The single cells to map, with their counts and cell types.",
-          "description" : "The single-cell reference: one row per cell. For a spot dataset, these are the cells that lie\nin a kept spot of the spatial data. Made by `create_pseudospots` of scspatialmap\n(`<id>_sc.h5ad`).\n",
+          "description" : "The single-cell reference: one row per cell. These are the cells that lie in a kept spot of the\nspatial data; methods of type `sc` get all cells instead (`file_sc_all.yaml`), if given. Made by `create_pseudospots` of scspatialmap\n(`<id>_sc.h5ad`).\n",
           "info" : {
             "format" : {
               "type" : "h5ad",
@@ -3121,17 +3121,25 @@ meta = [
           "type" : "file",
           "name" : "--output",
           "label" : "Predicted mapping",
-          "summary" : "A cell x spot matrix as output by a method.",
-          "description" : "The mapping a method predicts: one row per cell and one column per spot, with the weight of\neach spot for each cell (a probability or a 0/1 assignment). The file name must contain\n`seed<N>`, as the `assignment` module of scspatialmap reads the seed from it; the methods of\nthis task keep the file names of the scspatialmap modules, which do.\n",
+          "summary" : "A cell x spot matrix (spot methods) or a position per cell (single-cell methods).",
+          "description" : "The mapping a method predicts, in one of two kinds, given by the method type in the\n`info.method_types` of the method:\n\n- `spot`: one row per cell and one column per spot, with the weight of each spot for each cell\n  (a probability or a 0/1 assignment) in `X`.\n- `sc`: one row per cell with its predicted position in `obsm['spatial']`, in the units of the\n  spatial data. The metrics assign each position to the spot it falls in.\n\nThe file name must contain `seed<N>`, as the `assignment` module of scspatialmap reads the seed\nfrom it; the methods of this task keep the file names of the scspatialmap modules, which do.\n",
           "info" : {
             "format" : {
               "type" : "h5ad",
               "X" : {
                 "name" : "weights",
                 "type" : "double",
-                "description" : "Cell x spot weights",
-                "required" : true
+                "description" : "Cell x spot weights (method type `spot`)",
+                "required" : false
               },
+              "obsm" : [
+                {
+                  "type" : "double",
+                  "name" : "spatial",
+                  "description" : "Predicted x and y position of each cell (method type `sc`)",
+                  "required" : false
+                }
+              ],
               "var" : [
                 {
                   "type" : "double",
@@ -3208,8 +3216,8 @@ meta = [
     "type" : "method",
     "type_info" : {
       "label" : "Method",
-      "summary" : "A method that maps single cells onto spatial spots.",
-      "description" : "A method that maps the single cells onto the spots of the spatial data and returns a\ncell x spot matrix.\n"
+      "summary" : "A method that maps single cells onto the spatial data.",
+      "description" : "A method that maps the single cells onto the spatial data. Its type, in\n`info.method_types`, says what it returns: `spot` methods return a cell x spot matrix,\n`sc` methods a position for each cell. `sc` methods get all cells of the dataset as\n`--input_sc` (the file `sc_all.h5ad`) when the dataset has it.\n"
     }
   },
   "status" : "enabled",
@@ -3283,7 +3291,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/methods/stem",
     "viash_version" : "0.9.7",
-    "git_commit" : "03c055ddb5137da92fa0597cc5ad62fb0c9422dd",
+    "git_commit" : "b78273949e63ac22d92170f679d9b491cc7a7fd6",
     "git_remote" : "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
   },
   "package_config" : {

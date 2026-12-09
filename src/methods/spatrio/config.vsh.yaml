@@ -1,0 +1,28 @@
+__merge__: /src/api/comp_method.yaml
+name: spatrio
+label: SpaTrio
+summary: Predicts a position for each single cell with optimal transport.
+description: |
+  Maps single cells onto the spatial data with optimal transport that uses expression and
+  spatial information, and predicts a position for each cell (cells it cannot place are left without one). Runs the SPATRIO module of
+  scspatialmap with its own container; settings through `ext.args`.
+references:
+  doi: 10.1016/j.xgen.2023.100446
+links:
+  repository: https://github.com/ZJUFanLab/SpaTrio
+  documentation: https://github.com/ZJUFanLab/SpaTrio
+info:
+  preferred_normalization: counts
+  method_types: [sc]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Random seed of the mapping.
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/spatrio
+runners:
+  - type: nextflow

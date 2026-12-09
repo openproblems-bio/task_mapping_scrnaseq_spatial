@@ -1,0 +1,23 @@
+type: file
+example: "resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc_all.h5ad"
+label: "All single cells"
+summary: "All cells of the dataset, including the cells between spots, for single-cell methods."
+description: |
+  The single cells for the methods that predict a position for each cell (method type `sc`):
+  every cell of the dataset, also the cells that lie between the spots of the spatial data. Made
+  by `create_pseudospots` of scspatialmap with `--tool sc` (`<id>_sc.h5ad` of that run). Optional:
+  for a layout without gaps between spots (e.g. `grid`) it holds the same cells as the single-cell
+  data, and the single-cell data is used when it is not given.
+info:
+  format:
+    type: h5ad
+    X:
+      name: counts
+      type: integer
+      description: Raw counts
+      required: true
+    obs:
+      - type: string
+        name: cell_type
+        description: Cell type of each cell
+        required: true

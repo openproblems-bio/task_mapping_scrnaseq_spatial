@@ -27,6 +27,7 @@ nextflow run . \
   -c scripts/run_benchmark/test.config \
   --id tiny_spot \
   --input_sc resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc.h5ad \
+  --input_sc_all resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sc_all.h5ad \
   --input_sp resources_test/task_mapping_scrnaseq_spatial/tiny_spot/sp.h5ad \
   --input_solution resources_test/task_mapping_scrnaseq_spatial/tiny_spot/solution.h5ad \
   --output_state state.yaml \

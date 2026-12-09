@@ -9,6 +9,11 @@ argument_groups:
         type: file
         direction: input
         required: true
+      - name: "--input_sc_all"
+        __merge__: /src/api/file_sc_all.yaml
+        type: file
+        direction: input
+        required: false
       - name: "--input_sp"
         __merge__: /src/api/file_sp.yaml
         type: file
@@ -144,6 +149,9 @@ dependencies:
     repository: openproblems
   - name: control_methods/true_mapping
   - name: control_methods/random_mapping
+  - name: control_methods/true_positions
+  - name: control_methods/random_shuffle_positions
+  - name: control_methods/random_uniform_positions
   - name: methods/tangram
   - name: methods/tangram_refined
   - name: methods/tangram2
@@ -151,6 +159,11 @@ dependencies:
   - name: methods/graphst
   - name: methods/stem
   - name: methods/cytospace
+  - name: methods/stem_positions
+  - name: methods/simo
+  - name: methods/spatrio
+  - name: methods/celltrek
+  - name: methods/cmap
   - name: metrics/mapping_metrics
 
 runners:

@@ -6,10 +6,11 @@ argument_groups:
   arguments:
   - type: "file"
     name: "--input"
-    description: "The metric files written by the METRICS module."
+    description: "The files written by the METRICS module; only the summary file is\
+      \ read."
     info: null
     example:
-    - "metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_spot_c.csv"
+    - "metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json"
     must_exist: true
     create_parent: true
     required: true
@@ -73,14 +74,17 @@ resources:
   is_executable: true
 label: "Collect scores"
 summary: "Turns the metric files of the scspatialmap METRICS module into a score file."
-description: "A helper of the `mapping_metrics` metric. It reads the metric files\
-  \ that the METRICS module of\nscspatialmap writes (one value per cell, spot, gene\
-  \ or cell type and per seed, computed by\nBEASTsim) and reduces every metric to\
-  \ one value the way BEASTsim does before scaling: the mean\nover the items for every\
-  \ seed, then the mean over the seeds. The values are written as they\nare, without\
-  \ scaling. The metric names of BEASTsim are turned into ids that OpenProblems\n\
-  accepts: lower case, `%` becomes `pct` and every other sign becomes `_`\n(e.g. `cosi-la-1.0%_g_w`\
-  \ becomes `cosi_la_1_0pct_g_w`).\n"
+description: "A helper of the `mapping_metrics` metric. It reads the summary file\
+  \ (`*_summary.json`) that the\nMETRICS module of scspatialmap writes, in which BEASTsim\
+  \ gives every metric as the mean over its\nitems (cells, spots, genes or cell types)\
+  \ that have a value, for every seed; other files are skipped. A metric of\nsingle\
+  \ cells is given for all cells and for the cells in a spot; the second gets the\
+  \ suffix\n`_in_spot`. Run-to-run metrics (`-rr`) are left out, as every run of the\
+  \ task has one seed, and so is\n`reach_c` for all cells (no good direction on a\
+  \ Visium layout). The\nvalue of a metric is the mean over the seeds, written as\
+  \ it is, without scaling. The metric names of BEASTsim are turned into ids that\
+  \ OpenProblems\naccepts: lower case, `%` becomes `pct` and every other sign becomes\
+  \ `_`\n(e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`).\n"
 test_resources:
 - type: "python_script"
   path: "test.py"
@@ -156,7 +160,7 @@ build_info:
   output: "target/executable/metrics/collect_scores"
   executable: "target/executable/metrics/collect_scores/collect_scores"
   viash_version: "0.9.7"
-  git_commit: "03c055ddb5137da92fa0597cc5ad62fb0c9422dd"
+  git_commit: "b78273949e63ac22d92170f679d9b491cc7a7fd6"
   git_remote: "https://github.com/openproblems-bio/task_mapping_scrnaseq_spatial"
 package_config:
   name: "task_mapping_scrnaseq_spatial"

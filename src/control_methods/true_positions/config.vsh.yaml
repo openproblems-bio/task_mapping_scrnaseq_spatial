@@ -1,0 +1,23 @@
+__merge__: /src/api/comp_control_method.yaml
+name: true_positions
+label: True positions
+summary: "A positive control that returns the true position of every cell."
+description: |
+  A positive control for single-cell methods: every cell at its position in the ground truth.
+  Runs the GET_REFERENCE module of scspatialmap with the type `gt` as a position output, as
+  scspatialmap does for its `gt-sc` reference.
+info:
+  preferred_normalization: counts
+  method_types: [sc]
+arguments:
+  - name: --seed
+    type: integer
+    default: 42
+    description: Seed in the name of the output file (the ground truth does not depend on it).
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/get_reference
+runners:
+  - type: nextflow

@@ -16,6 +16,20 @@ arguments:
     __merge__: file_prediction.yaml
     direction: input
     required: true
+  - name: "--prediction_type"
+    type: string
+    choices: [spot, sc]
+    default: spot
+    description: |
+      The kind of prediction, the method type of the method that made it: `spot` (a cell x spot
+      matrix) or `sc` (a position for each cell).
+  - name: "--layout"
+    type: string
+    choices: [grid, visium]
+    default: grid
+    description: |
+      The spot layout of the dataset (`uns['spot_geometry']['method']` of the ground truth). Only
+      used for a prediction of type `sc`, whose positions are assigned to the spots of this layout.
   - name: "--dataset_id"
     type: string
     required: true
