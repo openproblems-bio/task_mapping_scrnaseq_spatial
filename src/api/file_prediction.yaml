@@ -9,7 +9,8 @@ description: |
   - `spot`: one row per cell and one column per spot, with the weight of each spot for each cell
     (a probability or a 0/1 assignment) in `X`.
   - `sc`: one row per cell with its predicted position in `obsm['spatial']`, in the units of the
-    spatial data. The metrics assign each position to the spot it falls in.
+    spatial data. The metrics assign each position to the spot it falls in. A cell that the
+    method does not place has NaN as its x and y; the metrics count it as a miss.
 
   The file name must contain `seed<N>`, as the `assignment` module of scspatialmap reads the seed
   from it; the methods of this task keep the file names of the scspatialmap modules, which do.
@@ -24,7 +25,7 @@ info:
     obsm:
       - type: double
         name: spatial
-        description: Predicted x and y position of each cell (method type `sc`)
+        description: Predicted x and y position of each cell (method type `sc`); NaN for a cell the method does not place
         required: false
     var:
       - type: double
