@@ -1,0 +1,82 @@
+type: file
+example: "resources_test/common/vannan2025_lung_xenium/dataset.spatialdata.zarr"
+label: "Common spatial dataset"
+summary: A single-cell resolution spatial dataset in the common spatial format of OpenProblems.
+description: |
+  A SpatialData store made by the `process_spatial` workflow of openproblems-bio/datasets
+  (`file_spatial_dataset.yaml` there). Only the parts that this task reads are listed here: the
+  raw counts, cell types and positions of the cells in the table, and the dataset metadata in
+  the `attrs` of the store. The table must annotate cells (`cell_labels`, `cell_boundaries` or
+  `cell_circles`), not spots. The positions in `obsm['spatial']` are in units of the coordinate
+  system `global`; `attrs['micrometers_per_unit']` gives their size in micrometers.
+info:
+  format:
+    type: spatialdata_zarr
+    attrs:
+      - type: string
+        name: dataset_id
+        description: A unique identifier for the dataset.
+        required: true
+      - type: string
+        name: dataset_name
+        description: A human-readable name for the dataset.
+        required: true
+      - type: string
+        name: dataset_summary
+        description: Short description of the dataset.
+        required: true
+      - type: string
+        name: dataset_description
+        description: Long description of the dataset.
+        required: true
+      - type: string
+        name: dataset_url
+        description: Link to the record of the original data.
+        required: true
+      - type: string
+        name: dataset_reference
+        description: Publications that describe the dataset, as DOIs.
+        required: false
+        multiple: true
+      - type: string
+        name: dataset_license
+        description: License of the original data, as an SPDX identifier, or `NOASSERTION`.
+        required: true
+      - type: string
+        name: dataset_organism
+        description: The organism of every observation, or `mixed`.
+        required: true
+      - type: double
+        name: micrometers_per_unit
+        description: Size of one unit of the `global` coordinate system, in micrometers. The task needs it to make spots of a size in micrometers.
+        required: true
+    tables:
+      - type: anndata
+        name: table
+        description: The cells, with their raw counts, cell types and positions.
+        required: true
+        layers:
+          - type: integer
+            name: counts
+            description: Raw counts
+            required: true
+        obs:
+          - type: string
+            name: cell_type
+            description: Cell type of each cell. Cells without a cell type are not used.
+            required: true
+        var:
+          - type: string
+            name: feature_name
+            description: A human-readable name for the feature, usually a gene symbol.
+            required: true
+        obsm:
+          - type: double
+            name: spatial
+            description: Position (x, y) of each cell, in units of the `global` coordinate system.
+            required: true
+        uns:
+          - type: object
+            name: spatialdata_attrs
+            description: SpatialData's link from the table to the element it annotates (`region`, `region_key` and `instance_key`).
+            required: true

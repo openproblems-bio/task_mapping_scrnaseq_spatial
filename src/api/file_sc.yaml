@@ -19,3 +19,8 @@ info:
         name: cell_type
         description: Cell type of each cell
         required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: "A unique identifier for the dataset. Written by the `process_datasets` workflow; not in the files of scspatialmap."
+        required: false

@@ -1,0 +1,64 @@
+name: add_dataset_metadata
+namespace: data_processors
+label: Add dataset metadata
+summary: "Writes the dataset metadata into the uns of the task files made by CREATE_PSEUDOSPOTS."
+description: |
+  The last step of the `process_datasets` workflow. CREATE_PSEUDOSPOTS of scspatialmap keeps the
+  `.uns` of its input only in the ground truth; this step copies the dataset metadata (the
+  `dataset_*` keys of the `.uns` of `--input_cells`) into the `.uns` of every task file, as other
+  tasks of OpenProblems do. It also checks that the files fit together: the solution and the
+  file of all cells hold every cell of the input, and the single-cell file holds exactly the cells
+  that lie in a spot.
+arguments:
+  - name: --input_cells
+    type: file
+    direction: input
+    required: true
+    example: cells.h5ad
+    description: The output of `data_processors/process_dataset`, with the dataset metadata in `.uns`.
+  - name: --input_sc
+    __merge__: /src/api/file_sc.yaml
+    direction: input
+    required: true
+  - name: --input_sc_all
+    __merge__: /src/api/file_sc_all.yaml
+    direction: input
+    required: true
+  - name: --input_sp
+    __merge__: /src/api/file_sp.yaml
+    direction: input
+    required: true
+  - name: --input_solution
+    __merge__: /src/api/file_solution.yaml
+    direction: input
+    required: true
+  - name: --output_sc
+    __merge__: /src/api/file_sc.yaml
+    direction: output
+    required: true
+  - name: --output_sc_all
+    __merge__: /src/api/file_sc_all.yaml
+    direction: output
+    required: true
+  - name: --output_sp
+    __merge__: /src/api/file_sp.yaml
+    direction: output
+    required: true
+  - name: --output_solution
+    __merge__: /src/api/file_solution.yaml
+    direction: output
+    required: true
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  # the image of the CREATE_PSEUDOSPOTS module of scspatialmap (anndata 0.12, pandas 2), so that
+  # every file of the task is written as that module writes it, and the images of the methods
+  # can read it (a newer anndata writes strings in an encoding that older versions cannot read)
+  - type: docker
+    image: community.wave.seqera.io/library/anndata_matplotlib_numpy_pandas_pruned:d885194c219f36fa
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

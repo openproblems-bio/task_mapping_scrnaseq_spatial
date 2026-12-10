@@ -1,0 +1,49 @@
+name: process_dataset
+namespace: data_processors
+label: Process dataset
+summary: "Turns a common spatial dataset of OpenProblems into the cells that CREATE_PSEUDOSPOTS reads."
+description: |
+  The first step of the `process_datasets` workflow. It reads the table of a common spatial
+  dataset (a SpatialData store made by openproblems-bio/datasets) and writes the cells as an
+  AnnData file in the form that the CREATE_PSEUDOSPOTS module of scspatialmap reads: the raw
+  counts in `.X`, the cell types in `.obs['cell_type']` and the positions in micrometers in
+  `.obsm['spatial']`. The positions are the table's `obsm['spatial']` times
+  `micrometers_per_unit` of the store, shifted so that the smallest x and y are 0. Cells without
+  a cell type are left out. The genes are named by `feature_name`. The dataset metadata of the
+  store (id, name, summary, description, url, reference, license, organism) is written to `.uns`,
+  where CREATE_PSEUDOSPOTS keeps it in the ground truth.
+arguments:
+  - name: --input
+    __merge__: /src/api/file_common_dataset.yaml
+    direction: input
+    required: true
+  - name: --label_column
+    type: string
+    default: cell_type
+    description: |
+      The column of the table's `.obs` that holds the cell types of the task, e.g.
+      `cell_type_lineage` (vannan2025 lung) or `cluster_L1` (MERFISH mouse cortex) for the coarse
+      level. Some methods (marker genes by `rank_genes_groups`) fail on a type with one cell among
+      the cells in spots, so a fine level with very rare types cannot be used.
+  - name: --output
+    type: file
+    direction: output
+    required: true
+    example: cells.h5ad
+    description: |
+      The cells: raw counts in `.X`, `.obs['cell_type']`, positions in micrometers in
+      `.obsm['spatial']` and the dataset metadata in `.uns`.
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  # the image of the CREATE_PSEUDOSPOTS module of scspatialmap (anndata 0.12, pandas 2), so that
+  # every file of the task is written as that module writes it, and the images of the methods
+  # can read it (a newer anndata writes strings in an encoding that older versions cannot read)
+  - type: docker
+    image: community.wave.seqera.io/library/anndata_matplotlib_numpy_pandas_pruned:d885194c219f36fa
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [lowtime, midmem, lowcpu]

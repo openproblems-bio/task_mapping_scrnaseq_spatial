@@ -1,0 +1,91 @@
+name: process_datasets
+namespace: workflows
+description: |
+  Makes the files of the task from a common spatial dataset of OpenProblems (made by the
+  `process_spatial` workflow of openproblems-bio/datasets):
+
+  1. `data_processors/process_dataset` takes the raw counts, cell types and positions (in
+     micrometers) of the cells and the dataset metadata from the store.
+  2. The CREATE_PSEUDOSPOTS module of scspatialmap (modules/scspatialmap/modules/local/create_pseudospots)
+     lays spots over the cells and sums the counts of the cells in each spot, as
+     `--mode pseudo` of scspatialmap does: once with `--tool spot` (the single cells in spots, the
+     spots and the ground truth) and once with `--tool sc` (all cells, for the single-cell methods).
+     Each spot is the exact sum of its cells' counts (aggregation `rarify` at ratio 1, setup `all`).
+  3. `data_processors/add_dataset_metadata` writes the dataset metadata into the `.uns` of every
+     file and checks that the files fit together.
+
+  The defaults of the spot layout are those of the benchmark run of the OpenProblems x SpaceHack
+  hackathon (scripts/create_resources/beastsim_merfish.sh): the Visium layout scaled down, round
+  spots of 35 um, 64 um apart, and every spot with 1 to 100 cells kept. Real Visium spots are
+  `--spot_diameter 55 --spacing 100`.
+argument_groups:
+  - name: Inputs
+    arguments:
+      - name: --input
+        __merge__: /src/api/file_common_dataset.yaml
+        direction: input
+        required: true
+      - name: --label_column
+        type: string
+        default: cell_type
+        description: |
+          The column of the table's `.obs` that holds the cell types of the task, e.g.
+          `cell_type_lineage` (vannan2025 lung) or `cluster_L1` (MERFISH mouse cortex) for the coarse
+          level. Some methods (marker genes by `rank_genes_groups`) fail on a type with one cell among
+          the cells in spots, so a fine level with very rare types cannot be used.
+  - name: Spot layout
+    description: The arguments of the same name of CREATE_PSEUDOSPOTS, in micrometers.
+    arguments:
+      - name: --layout
+        type: string
+        choices: [visium, grid]
+        default: visium
+        description: "`visium`: round spots on a hexagonal pattern; `grid`: square spots that tile the plane."
+      - name: --spacing
+        type: integer
+        default: 64
+        description: Distance between the centers of neighboring spots.
+      - name: --spot_diameter
+        type: integer
+        default: 35
+        description: Diameter of a spot of the `visium` layout.
+      - name: --min_barcodes
+        type: integer
+        default: 1
+        description: Spots with fewer cells are left out.
+      - name: --max_barcodes
+        type: integer
+        default: 100
+        description: Spots with more cells are left out.
+  - name: Outputs
+    arguments:
+      - name: --output_sc
+        __merge__: /src/api/file_sc.yaml
+        direction: output
+        required: true
+        default: "$id/sc.h5ad"
+      - name: --output_sc_all
+        __merge__: /src/api/file_sc_all.yaml
+        direction: output
+        required: true
+        default: "$id/sc_all.h5ad"
+      - name: --output_sp
+        __merge__: /src/api/file_sp.yaml
+        direction: output
+        required: true
+        default: "$id/sp.h5ad"
+      - name: --output_solution
+        __merge__: /src/api/file_solution.yaml
+        direction: output
+        required: true
+        default: "$id/solution.h5ad"
+resources:
+  - type: nextflow_script
+    path: main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/create_pseudospots
+dependencies:
+  - name: data_processors/process_dataset
+  - name: data_processors/add_dataset_metadata
+runners:
+  - type: nextflow

@@ -18,3 +18,8 @@ info:
         name: spatial
         description: Position (x, y) of each spot
         required: true
+    uns:
+      - type: string
+        name: dataset_id
+        description: "A unique identifier for the dataset. Written by the `process_datasets` workflow; not in the files of scspatialmap."
+        required: false

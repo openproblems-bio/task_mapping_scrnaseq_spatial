@@ -43,5 +43,34 @@ info:
         required: true
       - type: string
         name: dataset_id
-        description: "A unique identifier for the dataset. Not in the files of scspatialmap: the benchmark falls back on the id of the run."
+        description: "A unique identifier for the dataset. Written by the `process_datasets` workflow; not in the files of scspatialmap: the benchmark then falls back on the id of the run."
+        required: false
+      - type: string
+        name: dataset_name
+        description: A human-readable name for the dataset.
+        required: false
+      - type: string
+        name: dataset_summary
+        description: Short description of the dataset.
+        required: false
+      - type: string
+        name: dataset_description
+        description: Long description of the dataset.
+        required: false
+      - type: string
+        name: dataset_url
+        description: Link to the record of the original data.
+        required: false
+      - type: string
+        name: dataset_reference
+        description: Publications that describe the dataset, as DOIs.
+        required: false
+        multiple: true
+      - type: string
+        name: dataset_license
+        description: License of the original data, as an SPDX identifier, or `NOASSERTION`.
+        required: false
+      - type: string
+        name: dataset_organism
+        description: The organism of the cells.
         required: false
