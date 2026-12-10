@@ -30,7 +30,8 @@ methods = [
 
 // construct list of metrics
 metrics = [
-  mapping_metrics
+  mapping_metrics_spot,
+  mapping_metrics_sc
 ]
 
 // turn Groovy GStrings (e.g. interpolated argument defaults in component
@@ -42,11 +43,55 @@ def plainStrings(obj) {
   return obj
 }
 
-// the kind of prediction a method returns, from its info.method_types: 'spot' (a cell x spot
-// matrix) or 'sc' (a position for each cell)
+// the subtasks of the task: 'spot' (every cell is scored by the spot it is mapped to) and 'sc'
+// (by its predicted position). a metric component is in the subtask of its info.metric_type
+subtasks = ["spot", "sc"]
+
+// the subtasks a method or control is in, its info.method_types
+def methodTypes(comp) {
+  comp.config.info.method_types ?: ["spot"]
+}
+
+// the kind of prediction a method returns: 'sc' (a position for each cell) if it is in the sc
+// subtask, else 'spot' (a cell x spot matrix). this is also its own subtask; a method that
+// returns positions can be in the spot subtask as well (info.method_types: [sc, spot]), where
+// its positions are scored by the spot they are assigned to
 def methodType(comp) {
-  def types = comp.config.info.method_types ?: ["spot"]
-  types.contains("sc") ? "sc" : "spot"
+  methodTypes(comp).contains("sc") ? "sc" : "spot"
+}
+
+// the single cells a run gets: in the sc subtask all cells of the dataset, if it has a file of
+// them; in the spot subtask the cells in a spot, for every kind of method
+def scInput(state) {
+  state.subtask == "sc" && state.input_sc_all ? state.input_sc_all : state.input_sc
+}
+
+// the inputs of process_task_results, from the results directory of the run
+def reportInputs(state) {
+  def results_dir = state.output_results
+  [
+    input_task_info: results_dir.resolve("task_info.yaml"),
+    input_dataset_info: results_dir.resolve("dataset_uns.yaml"),
+    input_method_configs: results_dir.resolve("method_configs.yaml"),
+    input_metric_configs: results_dir.resolve("metric_configs.yaml"),
+    input_scores: results_dir.resolve("score_uns.yaml"),
+    input_runs: results_dir.resolve("runs.yaml")
+  ]
+}
+
+// the outputs of process_task_results as files to publish in the directory `dir`
+def reportFiles(String dir, Map state) {
+  def files = [
+    output_combined: "task_results.json",
+    output_report: "report.html",
+    output_quality_control: "quality_control.json",
+    output_results: "results.json",
+    output_task_info: "task_info.json",
+    output_dataset_info: "dataset_info.json",
+    output_method_info: "method_info.json",
+    output_metric_info: "metric_info.json"
+  ].findAll { key, name -> state[key] }
+  [dir, files.collect{ key, name -> state[key] }, files.collect{ key, name -> dir + "/" + name }]
 }
 
 // the file names of the outputs that can be stored with --store_steps
@@ -55,8 +100,8 @@ store_filenames = [
   metric: "score.json"
 ]
 
-// which methods are run on a dataset: only for its own paramsets, and only if
-// allowed by --methods_include/--methods_exclude. there is one version of each
+// which methods are run on a dataset: only in their own subtasks, only for their own
+// paramsets, and only if allowed by --methods_include/--methods_exclude. there is one version of each
 // dataset (raw counts), so there is no check on the normalization
 method_filter = { id, state, comp ->
   def paramset_check = methodMatchesParamset(state, comp.config.name)
@@ -67,12 +112,13 @@ method_filter = { id, state, comp ->
     state.methods_exclude
   )
 
-  paramset_check && method_check
+  methodTypes(comp).contains(state.subtask) && paramset_check && method_check
 }
 
-// which metrics are run on a prediction: the ones the user asked for
+// which metrics are run on a prediction: the ones of the subtask of its run, and of those the
+// ones the user asked for
 metric_filter = { id, state, comp ->
-  checkItemAllowed(
+  comp.config.info.metric_type == state.subtask && checkItemAllowed(
     comp.config.name,
     state.metrics_include,
     state.metrics_exclude,
@@ -83,8 +129,11 @@ metric_filter = { id, state, comp ->
 
 // the id of a run is the chain of steps that led to it:
 // <dataset_id>/<method_id>/<paramset_name>/<metric_id>
+// a method that is in a second subtask has a second run there, with the subtask in its id:
+// <dataset_id>/<method_id>/<paramset_name>/<subtask>/<metric_id>
 method_run_id = { id, state, comp ->
-  id + "/" + comp.config.name + "/" + (state.paramset_name ?: "default")
+  def run_id = id + "/" + comp.config.name + "/" + (state.paramset_name ?: "default")
+  state.subtask == methodType(comp) ? run_id : run_id + "/" + state.subtask
 }
 metric_run_id = { id, state, comp ->
   id + "/" + comp.config.name
@@ -106,6 +155,7 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           // the run of which this run used the output
           parent_run_id: step == "method" ? null : id,
           step: step,
+          subtask: state.subtask,
           dataset_id: state.dataset_uns.dataset_id,
           normalization_id: state.dataset_uns.normalization_id,
           method_id: step == "method" ? comp.config.name : state.method_id,
@@ -116,6 +166,8 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           dataset_artifacts: [
             sc: laminUri(state.input_sc),
             sc_all: state.input_sc_all ? laminUri(state.input_sc_all) : null,
+            // the single cells this run used: `sc` or `sc_all`
+            sc_input: scInput(state) == state.input_sc ? "sc" : "sc_all",
             sp: laminUri(state.input_sp),
             solution: laminUri(state.input_solution)
           ]
@@ -186,6 +238,12 @@ workflow run_wf {
       expandParamsets(id, state, method_paramsets)
     }
 
+    // one event per subtask: a method is run once in each of its subtasks (see method_filter),
+    // so a method with info.method_types [sc, spot] is run twice, on the cells of each subtask
+    | flatMap { id, state ->
+      subtasks.collect { subtask -> [id, state + [subtask: subtask]] }
+    }
+
   method_ch = paramset_ch
 
     // run all methods
@@ -197,10 +255,8 @@ workflow run_wf {
       // use 'fromState' to fetch the arguments the component requires from the overall state,
       // along with the paramset arguments (if any)
       fromState: { id, state, comp ->
-        // single-cell methods get all cells of the dataset, if it has a file of them
-        def sc = methodType(comp) == "sc" && state.input_sc_all ? state.input_sc_all : state.input_sc
         def new_args = [
-          input_sc: sc,
+          input_sc: scInput(state),
           input_sp: state.input_sp
         ]
         if (comp.config.info.type == "control_method") {
@@ -259,6 +315,7 @@ workflow run_wf {
       def score_uns = readJson(state.metric_output) + [
         paramset_name: state.paramset_name,
         paramset: state.paramset,
+        subtask: state.subtask,
         metric_component: state.metric_id,
         metric_run_id: id,
         run_ids: [state.method_run_id]
@@ -390,34 +447,32 @@ workflow run_wf {
   // this run. a failure in these steps is ignored (see the labels configs in
   // common/nextflow_helpers), and the report is published on its own, so it
   // never holds up the results.
+  //
+  // one report on the whole run (report/) and one per subtask (report_spot/, report_sc/), with
+  // only the methods, controls and metrics of that subtask
   report_files_ch = output_ch
     | process_task_results.run(
-      fromState: { id, state ->
-        def results_dir = state.output_results
-        [
-          input_task_info: results_dir.resolve("task_info.yaml"),
-          input_dataset_info: results_dir.resolve("dataset_uns.yaml"),
-          input_method_configs: results_dir.resolve("method_configs.yaml"),
-          input_metric_configs: results_dir.resolve("metric_configs.yaml"),
-          input_scores: results_dir.resolve("score_uns.yaml"),
-          input_runs: results_dir.resolve("runs.yaml")
-        ]
-      },
+      fromState: { id, state -> reportInputs(state) },
       toState: { id, output, state -> output }
     )
-    | map { id, state ->
-      def files = [
-        output_combined: "task_results.json",
-        output_report: "report.html",
-        output_quality_control: "quality_control.json",
-        output_results: "results.json",
-        output_task_info: "task_info.json",
-        output_dataset_info: "dataset_info.json",
-        output_method_info: "method_info.json",
-        output_metric_info: "metric_info.json"
-      ].findAll { key, name -> state[key] }
-      ["report", files.collect{ key, name -> state[key] }, files.collect{ key, name -> "report/" + name }]
-    }
+    | map { id, state -> reportFiles("report", state) }
+
+  subtask_report_chs = subtasks.collect { subtask ->
+    def method_ids = methods.findAll{ methodTypes(it).contains(subtask) }.collect{ it.config.name }
+    def metric_ids = metrics
+      .findAll{ it.config.info.metric_type == subtask }
+      .collectMany{ it.config.info.metrics.collect{ m -> m.name } }
+    output_ch
+      | process_task_results.run(
+        key: "process_task_results_" + subtask,
+        fromState: { id, state ->
+          reportInputs(state) + [methods_include: method_ids, metrics_include: metric_ids]
+        },
+        toState: { id, output, state -> output }
+      )
+      | map { id, state -> reportFiles("report_" + subtask, state) }
+  }
+  report_files_ch = report_files_ch.mix(*subtask_report_chs)
 
   /***********************
    * PUBLISH OTHER FILES *

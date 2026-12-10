@@ -14,7 +14,7 @@ links:
   documentation: https://github.com/SuoLab-GZLab/CMAP
 info:
   preferred_normalization: counts
-  method_types: [sc]
+  method_types: [sc, spot]
 arguments:
   - name: --seed
     type: integer

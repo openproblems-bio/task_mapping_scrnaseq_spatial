@@ -29,7 +29,9 @@ argument_groups:
       Next to the results, a `report/` directory is published with the results processed
       as they are for the website, a quality control and an html report, made by
       `reporting/process_task_results`. It is for reviewing the run: if making it fails,
-      the results are published all the same.
+      the results are published all the same. The same is published per subtask in
+      `report_spot/` and `report_sc/`, with only the methods, controls and metrics of that
+      subtask.
     arguments:
       - name: "--output_results"
         type: file
@@ -61,7 +63,7 @@ argument_groups:
           by `<namespace>/<name>`, e.g.:
 
             methods/tangram: Kd9wBqdSyZ9P0000
-            metrics/mapping_metrics: 4uLmB1sXvz3h0001
+            metrics/mapping_metrics_spot: 4uLmB1sXvz3h0001
   - name: Intermediate outputs
     description: |
       By default, only the results are published. The outputs of the methods and
@@ -80,7 +82,10 @@ argument_groups:
   - name: Method filtering
     description: |
       Use these arguments to filter methods by name. By default, all methods are
-      run. If `--methods_include` is defined, only those methods are run. If
+      run, each once in every subtask of its `info.method_types`: a method with `[sc, spot]`
+      is run on all cells (`--input_sc_all`) for the `sc` subtask and again on the cells in a
+      spot (`--input_sc`) for the `spot` subtask; the second run has the id
+      `<dataset_id>/<method_id>/<paramset_name>/spot`. If `--methods_include` is defined, only those methods are run. If
       `--methods_exclude` is defined, all methods except those specified are run.
       These arguments are mutually exclusive, so only `--methods_include` OR
       `--methods_exclude` can set but not both.
@@ -117,7 +122,9 @@ argument_groups:
           For parameterised methods, a single paramset can be excluded as `<method_id>.<paramset_name>`, e.g. `tangram.seed_1`.
   - name: Metric filtering
     description: |
-      Use these arguments to filter metrics by name. By default, all metrics are
+      Use these arguments to filter metrics by the name of their component
+      (`mapping_metrics_spot`, `mapping_metrics_sc`). A metric component is only run on the
+      runs of its own subtask (`info.metric_type` of the metric), whatever these arguments say. By default, all metrics are
       run. If `--metrics_include` is defined, only those metrics are run. If
       `--metrics_exclude` is defined, all metrics except those specified are run.
       These arguments are mutually exclusive, so only `--metrics_include` OR
@@ -164,7 +171,8 @@ dependencies:
   - name: methods/spatrio
   - name: methods/celltrek
   - name: methods/cmap
-  - name: metrics/mapping_metrics
+  - name: metrics/mapping_metrics_spot
+  - name: metrics/mapping_metrics_sc
 
 runners:
   - type: nextflow
