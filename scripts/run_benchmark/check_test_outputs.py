@@ -6,7 +6,8 @@ configs of the components it ran.
   with --store_steps and listed as succeeded in runs.yaml;
 - every field that the file spec in src/api (file_prediction.yaml, file_score.yaml) marks as
   required is present, and every field of the spec that is present has the type the spec gives
-  (double, integer or string);
+  (double, integer or string; an integer is a valid double), the type of X for `spot` methods
+  only;
 - a prediction has the field its method type needs (X for `spot`, obsm['spatial'] for `sc`),
   one row per cell of its input (sc_all.h5ad for `sc` methods if the dataset has it, else
   sc.h5ad) and, for `spot`, one column per spot; a score has as many values as ids, its ids are
@@ -90,12 +91,15 @@ def built_config(namespace, name):
 
 
 def dtype_matches(dtype, spec_type):
-  """Whether a numpy dtype is of the type in a file spec; a bool is no double or integer."""
+  """
+  Whether a numpy dtype is of the type in a file spec: an integer is a valid double, a bool is
+  no double or integer.
+  """
   if isinstance(dtype, pd.CategoricalDtype):
     return spec_type == "string"
   dtype = np.dtype(dtype)
   if spec_type == "double":
-    return np.issubdtype(dtype, np.floating)
+    return np.issubdtype(dtype, np.floating) or np.issubdtype(dtype, np.integer)
   if spec_type == "integer":
     return np.issubdtype(dtype, np.integer)
   if spec_type == "string":
@@ -141,7 +145,9 @@ def check_prediction(path, method, method_type, spec, n_cells, n_spots):
   if adata.X is None:
     if x_spec.get("required", False):
       check(False, f"{method}: prediction has X", "missing")
-  elif x_spec.get("type"):
+  elif x_spec.get("type") and method_type == "spot":
+    # X is the cell x spot weights of a spot method (file_prediction.yaml); an sc method may
+    # keep other data in X
     check(dtype_matches(adata.X.dtype, x_spec["type"]), f"{method}: X is {x_spec['type']}",
           f"dtype {adata.X.dtype}")
 
