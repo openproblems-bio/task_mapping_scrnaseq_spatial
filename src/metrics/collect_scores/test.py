@@ -6,27 +6,59 @@ from pathlib import Path
 meta = {"executable": "target/executable/metrics/collect_scores/collect_scores"}
 ## VIASH END
 
-# two metric files in the format BEASTsim writes (tables.save_tables): the identity columns,
-# seed, id and one column per metric with one value per item
+
+def result(metric, mean, cells="all", seed=42):
+  """One entry of `results` in the summary.json that BEASTsim writes."""
+  return {
+    "metric": metric,
+    "mode": "spot",
+    "cells": cells,
+    "seed": seed,
+    "n_total": 3,
+    "n_with_value": 3,
+    "mean": mean,
+    "median": mean,
+  }
+
+
+def summary(results):
+  """A summary.json in the format BEASTsim writes: the run, its parameters and the results."""
+  return {
+    "dataset": "ds",
+    "setup": "all",
+    "tool": "tangram-max",
+    "tool_kind": "spot",
+    "parameters": {"SC": {}, "Spot": {}},
+    "results": results,
+  }
+
+
+# two summary files of the same run, one per seed: the score of a metric is the mean over seeds
 Path("metrics").mkdir(exist_ok=True)
-Path("metrics/c.csv").write_text(
-  "dataset,setup,tool,tool_kind,mode,level,seed,id,hits_c,hits_c_w\n"
-  "ds,all,tangram-max,spot,spot,c,42,cell1,1.0,0.5\n"
-  "ds,all,tangram-max,spot,spot,c,42,cell2,0.0,0.25\n"
-  "ds,all,tangram-max,spot,spot,c,42,cell3,1.0,\n"
-)
-Path("metrics/g.csv").write_text(
-  "dataset,setup,tool,tool_kind,mode,level,seed,id,cosi-la-1.0%_g\n"
-  "ds,all,tangram-max,spot,spot,g,42,gene1,0.2\n"
-  "ds,all,tangram-max,spot,spot,g,42,gene2,0.4\n"
-)
-# a csv that is not a metric file is skipped
-Path("metrics/other.csv").write_text("a,b\n1,2\n")
+Path("metrics/ds_tangram-max_summary.json").write_text(json.dumps(summary([
+  result("hits_c", 1.0),
+  result("hits_c", 0.5, cells="in_spot"),
+  result("cosi-la-1.0%_g", 0.2),
+  # skipped: the share of all cells outside every spot, a run-to-run metric, no value
+  result("reach_c", 0.9),
+  result("shan-rr_c", 0.0, seed=None),
+  result("pear_g", None),
+  # kept: the share of the cells in a spot that are placed outside every spot
+  result("reach_c", 0.1, cells="in_spot"),
+])))
+Path("metrics/ds_tangram-max_seed43_summary.json").write_text(json.dumps(summary([
+  result("hits_c", 0.5, seed=43),
+  result("cosi-la-1.0%_g", 0.4, seed=43),
+])))
+# a file that is not a summary file is skipped
+Path("metrics/ds_tangram-max_c.csv").write_text("a,b\n1,2\n")
 
 subprocess.run(
   [
     meta["executable"],
-    "--input", "metrics/c.csv;metrics/g.csv;metrics/other.csv",
+    "--input",
+    "metrics/ds_tangram-max_summary.json;metrics/ds_tangram-max_seed43_summary.json;"
+    "metrics/ds_tangram-max_c.csv",
     "--dataset_id", "ds",
     "--method_id", "tangram",
     "--output", "score.json",
@@ -38,7 +70,8 @@ score = json.loads(Path("score.json").read_text())
 print(score, flush=True)
 assert score["dataset_id"] == "ds"
 assert score["method_id"] == "tangram"
-assert score["metric_ids"] == ["cosi_la_1_0pct_g", "hits_c", "hits_c_w"]
-expected = [0.3, 2 / 3, 0.375]
+assert score["metric_ids"] == ["cosi_la_1_0pct_g", "hits_c", "hits_c_in_spot", "reach_c_in_spot"], \
+  score["metric_ids"]
+expected = [0.3, 0.75, 0.5, 0.1]
 assert all(abs(a - b) < 1e-12 for a, b in zip(score["metric_values"], expected)), score["metric_values"]
 print("All checks passed", flush=True)
