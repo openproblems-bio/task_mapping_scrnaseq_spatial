@@ -7,11 +7,11 @@ meta = {"executable": "target/executable/metrics/collect_scores/collect_scores"}
 ## VIASH END
 
 
-def result(metric, mean, cells="all", seed=42):
+def result(metric, mean, cells="all", seed=42, mode="spot"):
   """One entry of `results` in the summary.json that BEASTsim writes."""
   return {
     "metric": metric,
-    "mode": "spot",
+    "mode": mode,
     "cells": cells,
     "seed": seed,
     "n_total": 3,
@@ -21,13 +21,13 @@ def result(metric, mean, cells="all", seed=42):
   }
 
 
-def summary(results):
+def summary(results, tool_kind="spot"):
   """A summary.json in the format BEASTsim writes: the run, its parameters and the results."""
   return {
     "dataset": "ds",
     "setup": "all",
     "tool": "tangram-max",
-    "tool_kind": "spot",
+    "tool_kind": tool_kind,
     "parameters": {"SC": {}, "Spot": {}},
     "results": results,
   }
@@ -53,11 +53,12 @@ Path("metrics/ds_tangram-max_summary.json").write_text(json.dumps(summary([
 Path("metrics/ds_tangram-max_c.csv").write_text("a,b\n1,2\n")
 
 
-def run(inputs, output="score.json"):
+def run(inputs, output="score.json", metric_type="spot"):
   return subprocess.run(
     [
       meta["executable"],
       "--input", ";".join(inputs),
+      "--metric_type", metric_type,
       "--dataset_id", "ds",
       "--method_id", "tangram",
       "--output", output,
@@ -98,7 +99,31 @@ Path("metrics/empty_summary.json").write_text(json.dumps(summary([
 for inputs in [["metrics/empty_summary.json"], ["metrics/ds_tangram-max_c.csv"]]:
   proc = run(inputs, output="empty.json")
   assert proc.returncode != 0, f"no metric value must fail ({inputs})"
-  assert "no metric value found" in proc.stderr, proc.stderr
+  assert "no metric value of type 'spot' found" in proc.stderr, proc.stderr
   assert not Path("empty.json").exists()
+
+# a single-cell tool has metrics of both modes: each metric type keeps its own
+Path("metrics/sc_summary.json").write_text(json.dumps(summary([
+  result("hits-k_c", 0.8, mode="sc"),
+  result("hits-k_c", 0.6, cells="in_spot", mode="sc"),
+  result("hits_c", 0.4),
+  result("rmse-ct_s", 2.0),
+], tool_kind="sc")))
+for metric_type, ids, values in [
+  ("sc", ["hits_k_c", "hits_k_c_in_spot"], [0.8, 0.6]),
+  ("spot", ["hits_c", "rmse_ct_s"], [0.4, 2.0]),
+]:
+  proc = run(["metrics/sc_summary.json"], output=f"{metric_type}.json", metric_type=metric_type)
+  print(proc.stdout, proc.stderr, flush=True)
+  assert proc.returncode == 0, proc.returncode
+  score = json.loads(Path(f"{metric_type}.json").read_text())
+  assert score["metric_ids"] == ids, score["metric_ids"]
+  assert score["metric_values"] == values, score["metric_values"]
+
+# a spot tool has no metric of type sc
+proc = run(["metrics/ds_tangram-max_summary.json"], output="kind.json", metric_type="sc")
+assert proc.returncode != 0, "a summary without a metric of the type must fail"
+assert "no metric value of type 'sc' found" in proc.stderr, proc.stderr
+assert not Path("kind.json").exists()
 
 print("All checks passed", flush=True)

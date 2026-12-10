@@ -3,7 +3,7 @@ namespace: metrics
 label: Collect scores
 summary: "Turns the metric files of the scspatialmap METRICS module into a score file."
 description: |
-  A helper of the `mapping_metrics` metric. It reads the summary file (`*_summary.json`) that the
+  A helper of the metrics `mapping_metrics_spot` and `mapping_metrics_sc`. It reads the summary file (`*_summary.json`) that the
   METRICS module of scspatialmap writes, in which BEASTsim gives every metric as the mean over its
   items (cells, spots, genes or cell types) that have a value, for every seed; other files are skipped. A metric of
   single cells is given for all cells and for the cells in a spot; the second gets the suffix
@@ -11,7 +11,9 @@ description: |
   `reach_c` for all cells (no good direction on a Visium layout). The
   value of a metric is the mean over the seeds, written as it is, without scaling. The metric names of BEASTsim are turned into ids that OpenProblems
   accepts: lower case, `%` becomes `pct` and every other sign becomes `_`
-  (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`).
+  (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`). Only the metrics of
+  `--metric_type` are kept: BEASTsim gives a single-cell tool both its single-cell metrics (mode
+  `sc`) and its spot metrics (mode `spot`, on the spot each position is assigned to).
 arguments:
   - name: --input
     type: file
@@ -20,6 +22,13 @@ arguments:
     direction: input
     example: metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json
     description: The files written by the METRICS module; only the summary file is read.
+  - name: --metric_type
+    type: string
+    choices: [spot, sc]
+    default: spot
+    description: |
+      The subtask, the `info.metric_type` of the metric component: only the results of this
+      mode in the summary file are kept.
   - name: --dataset_id
     type: string
     required: true

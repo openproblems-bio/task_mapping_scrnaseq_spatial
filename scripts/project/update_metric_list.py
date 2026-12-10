@@ -1,7 +1,8 @@
 """
-Rewrites the list of metrics (info.metrics) in src/metrics/mapping_metrics/config.vsh.yaml from
-metrics.json of BEASTsim, the file in which BEASTsim names its cell mapping metrics. Run it when
-BEASTsim adds, removes or renames a metric:
+Rewrites the lists of metrics (info.metrics) of the two metric components,
+src/metrics/mapping_metrics_spot/config.vsh.yaml and src/metrics/mapping_metrics_sc/config.vsh.yaml,
+from metrics.json of BEASTsim, the file in which BEASTsim names its cell mapping metrics. Run it
+when BEASTsim adds, removes or renames a metric:
 
   docker run --rm local/scspatialmap-metrics-beast:cell-mapping-benchmark cat \
     /opt/conda/lib/python3.11/site-packages/BEASTsim/modules/benchmarking/cell_mapping/metrics.json \
@@ -9,8 +10,15 @@ BEASTsim adds, removes or renames a metric:
   python scripts/project/update_metric_list.py /tmp/metrics.json [score_uns.yaml of a test run]
 
 With the score_uns.yaml of a test run, it also checks that every metric of the run is in the list
-and that the true controls score better than the random ones on every metric in the stated
-direction.
+of its component and that the true controls score better than the random ones on every metric in
+the stated direction.
+
+A metric belongs to one component, by the mode in which BEASTsim computes it:
+- mapping_metrics_spot: the spot metrics (`floor_spot` in metrics.json), on the one-hot assignment
+  of the cells to spots and on the weights of a spot tool (`_w`). BEASTsim computes the ones on
+  the assignment for a single-cell tool as well (`floor_sc` too), on the spot each position is
+  assigned to: this is how a single-cell method takes part in the spot subtask;
+- mapping_metrics_sc: the single-cell metrics, on the positions (`floor_sc` only).
 
 The ids follow metrics/collect_scores: lower case, `%` becomes `pct`, other signs `_`, and the
 metrics of single cells computed on the cells in a spot get `_in_spot`. Run-to-run metrics
@@ -22,7 +30,16 @@ import sys
 
 import yaml
 
-CONFIG = "src/metrics/mapping_metrics/config.vsh.yaml"
+CONFIGS = {
+  "spot": "src/metrics/mapping_metrics_spot/config.vsh.yaml",
+  "sc": "src/metrics/mapping_metrics_sc/config.vsh.yaml",
+}
+
+# the controls of each kind of method: the true one and the random ones
+CONTROLS = {
+  "spot": ("true_mapping", ["random_mapping"]),
+  "sc": ("true_positions", ["random_shuffle_positions", "random_uniform_positions"]),
+}
 
 # lowest value, highest value and whether higher is better, from the definitions of the metrics
 # in BEASTsim (modules/benchmarking/cell_mapping/{spot,sc}/*.py); the first pattern that matches
@@ -63,6 +80,7 @@ def metric_id(name):
 
 
 def describe(name, info, in_spot):
+  """The entry of a BEASTsim metric in info.metrics of its component."""
   weights = name.endswith("_w")
   base = name[:-2] if weights else name
   level = base.rsplit("_", 1)[1]
@@ -73,15 +91,15 @@ def describe(name, info, in_spot):
   sc_only = "floor_sc" in info and "floor_spot" not in info
   spot_only = "floor_spot" in info and "floor_sc" not in info
   if sc_only:
-    on = ("the predicted position of every single cell (methods of type `sc`), for the cells "
+    on = ("the predicted position of every single cell, for the cells "
           + ("that lie in a spot in the ground truth" if in_spot else "of the dataset"))
   elif weights:
-    on = "the cell x spot weights of a spot method (layers['probs'])"
+    on = "the cell x spot weights of a spot method (layers['probs']; spot methods only)"
   elif spot_only:
     on = "the one-hot assignment of every cell to its spot with the highest weight (spot methods only)"
   else:
     on = ("the one-hot assignment of every cell to a spot: for a spot method its spot with the "
-          "highest weight, for a single-cell method the spot its predicted position falls in")
+          "highest weight, for a single-cell method the spot its predicted position is assigned to")
   label = info["label"] + (" (in spots)" if in_spot else "")
   if weights and "(W)" not in label and not label.endswith("W)"):
     label += " (W)"
@@ -103,48 +121,64 @@ def describe(name, info, in_spot):
   }
 
 
-def main():
-  metrics_json = json.load(open(sys.argv[1]))
+def entries_of(metrics_json, metric_type):
+  """The metrics of the component of `metric_type`, in the order of metrics.json."""
   entries = []
   for name, info in metrics_json.items():
     if "-rr" in name or "_rr" in name:
       continue
+    sc_only = "floor_sc" in info and "floor_spot" not in info
+    if sc_only != (metric_type == "sc"):
+      continue
     if (name, False) not in LEFT_OUT:
       entries.append(describe(name, info, False))
-    if name.endswith("_c") and "floor_sc" in info and "floor_spot" not in info:
+    if name.endswith("_c") and sc_only:
       entries.append(describe(name, info, True))
-  ids = [e["name"] for e in entries]
+  return entries
+
+
+def check_run(scores, metric_type, entries):
+  """Check the scores of a test run against the list of one component."""
+  true, randoms = CONTROLS[metric_type]
+  up = {e["name"]: e["maximize"] for e in entries}
+  rows = [r for r in scores if r.get("metric_component", "").endswith("_" + metric_type)]
+  by_method = {r["method_id"]: dict(zip(r["metric_ids"], r["metric_values"])) for r in rows}
+  produced = {m for v in by_method.values() for m in v}
+  missing = produced - set(up)
+  if missing:
+    raise ValueError(f"{metric_type} metrics of the run that are not in metrics.json: {sorted(missing)}")
+  for rand in randoms:
+    for m, v in by_method.get(true, {}).items():
+      r = by_method.get(rand, {}).get(m)
+      if r is None or v == r:
+        continue
+      if (v > r) != up[m]:
+        print(f"  check {m}: {true} {v:.3f}, {rand} {r:.3f}, but {'higher' if up[m] else 'lower'} is better")
+  print(f"{metric_type}: {len(produced)} metrics in the run, all in the list")
+
+
+def main():
+  metrics_json = json.load(open(sys.argv[1]))
+  entries = {metric_type: entries_of(metrics_json, metric_type) for metric_type in CONFIGS}
+  ids = [e["name"] for metric_type in CONFIGS for e in entries[metric_type]]
   if len(set(ids)) != len(ids):
     raise ValueError("two metrics get the same id")
 
   if len(sys.argv) > 2:
-    scores = {r["method_id"]: dict(zip(r["metric_ids"], r["metric_values"])) for r in yaml.safe_load(open(sys.argv[2]))}
-    produced = {m for v in scores.values() for m in v if "_rr" not in m and m != "reach_c"}
-    missing = produced - set(ids)
-    if missing:
-      raise ValueError(f"metrics of the run that are not in metrics.json: {sorted(missing)}")
-    up = {e["name"]: e["maximize"] for e in entries}
-    for true, randoms in [("true_mapping", ["random_mapping"]), ("true_positions", ["random_shuffle_positions", "random_uniform_positions"])]:
-      for rand in randoms:
-        for m, v in scores.get(true, {}).items():
-          if m not in up:
-            continue
-          r = scores.get(rand, {}).get(m)
-          if r is None or v == r:
-            continue
-          if (v > r) != up[m]:
-            print(f"  check {m}: {true} {v:.3f}, {rand} {r:.3f}, but {'higher' if up[m] else 'lower'} is better")
-    print(f"{len(produced)} metrics in the run, all in the list")
+    scores = yaml.safe_load(open(sys.argv[2]))
+    for metric_type in CONFIGS:
+      check_run(scores, metric_type, entries[metric_type])
 
-  # rewrite only the info.metrics block of the config, keep the rest as it is
-  text = open(CONFIG).read()
-  start = text.index("  metrics:\n")
-  end = text.index("\nresources:", start)
-  block = yaml.safe_dump({"metrics": entries}, sort_keys=False, width=100, allow_unicode=True)
-  block = "".join("  " + line if line.strip() else line for line in block.splitlines(True))
-  block = block.replace(".inf", "+.inf").replace("++.inf", "+.inf")
-  open(CONFIG, "w").write(text[:start] + block.rstrip("\n") + text[end:])
-  print(f"{len(entries)} metrics written to {CONFIG}")
+  # rewrite only the info.metrics block of each config, keep the rest as it is
+  for metric_type, config in CONFIGS.items():
+    text = open(config).read()
+    start = text.index("  metrics:\n")
+    end = text.index("\nresources:", start)
+    block = yaml.safe_dump({"metrics": entries[metric_type]}, sort_keys=False, width=100, allow_unicode=True)
+    block = "".join("  " + line if line.strip() else line for line in block.splitlines(True))
+    block = block.replace(".inf", "+.inf").replace("++.inf", "+.inf")
+    open(config, "w").write(text[:start] + block.rstrip("\n") + text[end:])
+    print(f"{len(entries[metric_type])} metrics written to {config}")
 
 
 if __name__ == "__main__":

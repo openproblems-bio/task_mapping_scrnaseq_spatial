@@ -6,7 +6,10 @@ info:
     summary: A metric that compares a predicted mapping with the ground truth.
     description: |
       A metric for evaluating method predictions against the spot of every cell in the
-      ground truth.
+      ground truth. A metric component scores one kind of prediction, named in its
+      `info.metric_type`, the subtask it belongs to: `spot` (the cells are scored by their spot)
+      or `sc` (the cells are scored by their position). It is run on the methods that have this
+      type in their `info.method_types`.
 arguments:
   - name: "--input_solution"
     __merge__: file_solution.yaml
@@ -21,8 +24,9 @@ arguments:
     choices: [spot, sc]
     default: spot
     description: |
-      The kind of prediction, the method type of the method that made it: `spot` (a cell x spot
-      matrix) or `sc` (a position for each cell).
+      The kind of prediction: `spot` (a cell x spot matrix) or `sc` (a position for each cell).
+      A metric of type `spot` scores both kinds, a position by the spot it is assigned to; a
+      metric of type `sc` scores positions only.
   - name: "--layout"
     type: string
     choices: [grid, visium]

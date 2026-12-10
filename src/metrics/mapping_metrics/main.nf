@@ -1,3 +1,9 @@
+// The workflow of the two metric components `mapping_metrics_spot` and `mapping_metrics_sc`:
+// both name this file as their script, and the component tells its subtask with
+// `info.metric_type` in its config. BEASTsim computes for a spot tool its spot metrics, and for
+// a single-cell tool its single-cell metrics and its spot metrics; the component keeps the ones
+// of its own subtask (`--metric_type` of collect_scores).
+
 include { ASSIGNMENT as ASSIGN_SPOT } from "${meta.resources_dir}/assignment/main.nf"
 include { ASSIGNMENT as ASSIGN_SC } from "${meta.resources_dir}/assignment/main.nf"
 include { METRICS as METRICS_SPOT } from "${meta.resources_dir}/metrics/main.nf"
@@ -13,6 +19,14 @@ metrics_settings = ["all", "50,100,150", "10,30", "200,300", "0.01,0.1,0.2"]
 // name, `<tool>-<layout>` as in scspatialmap
 spot_assignment = "max"
 
+// the subtask of this component: 'spot' (the cells are scored by their spot) or 'sc' (by their
+// position)
+metric_type = meta.config.info.metric_type
+component_name = meta.config.name
+if (!(metric_type in ["spot", "sc"])) {
+  error "info.metric_type of ${component_name} must be 'spot' or 'sc', got '${metric_type}'"
+}
+
 workflow run_wf {
   take:
   input_ch
@@ -26,6 +40,9 @@ workflow run_wf {
   assignment_ch = input_ch
     | map { id, state ->
       def type = state.prediction_type ?: "spot"
+      if (metric_type == "sc" && type != "sc") {
+        error "${component_name} scores positions only: ${id} is a prediction of type '${type}'"
+      }
       def method = type == "sc" ? state.layout : spot_assignment
       def meta = [id: state.dataset_id.replaceAll(/[^A-Za-z0-9_-]/, "_"), run_id: id, type: type]
       def tool = "${state.method_id.replace('_', '-')}-${method}".toString()
@@ -63,8 +80,15 @@ workflow run_wf {
     | join(input_ch)
     | map { id, metric_state, state -> [id, state + metric_state] }
     | collect_scores.run(
+      // the two metric components each have this step: a key of its own for each
+      key: "collect_scores_" + metric_type,
       fromState: { id, state ->
-        [input: state.metric_files, dataset_id: state.dataset_id, method_id: state.method_id]
+        [
+          input: state.metric_files,
+          metric_type: metric_type,
+          dataset_id: state.dataset_id,
+          method_id: state.method_id
+        ]
       },
       toState: { id, output, state -> [output: output.output] }
     )

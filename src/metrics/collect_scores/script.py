@@ -4,6 +4,7 @@ import re
 ## VIASH START
 par = {
   "input": ["metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json"],
+  "metric_type": "spot",
   "dataset_id": "tiny_spot",
   "method_id": "tangram",
   "output": "score.json",
@@ -34,6 +35,10 @@ for path in par["input"]:
   results = summary.get("results", [])
   print(f"  {path}: {len(results)} results", flush=True)
   for result in results:
+    # only the metrics of the subtask: BEASTsim gives a single-cell tool its single-cell metrics
+    # (mode sc) and its spot metrics (mode spot, on the spot each position is assigned to)
+    if result.get("mode", "spot") != par["metric_type"]:
+      continue
     if result.get("mean") is None:
       continue
     # the share of all cells placed outside every spot: no good direction on a Visium layout,
@@ -51,7 +56,7 @@ for path in par["input"]:
     per_seed[key][seed] = float(result["mean"])
 
 if not per_seed:
-  raise ValueError("no metric value found in the summary files")
+  raise ValueError(f"no metric value of type '{par['metric_type']}' found in the summary files")
 
 print("Write the scores", flush=True)
 # the mean over the seeds; one seed per run in this task

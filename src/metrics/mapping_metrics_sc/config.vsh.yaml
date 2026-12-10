@@ -1,0 +1,521 @@
+__merge__: /src/api/comp_metric.yaml
+name: mapping_metrics_sc
+label: Mapping metrics (single cell)
+summary: "The BEASTsim single-cell metrics of a mapping: every cell is scored by its predicted position."
+description: |
+  The metrics of the `sc` subtask: every cell is scored by its predicted position. For the
+  methods and controls with `sc` in their `info.method_types`.
+  Runs the ASSIGNMENT and METRICS modules of scspatialmap
+  (modules/scspatialmap/modules/local/{assignment,metrics}), each with its own container, as the
+  benchmark of scspatialmap does for a single-cell tool: BEASTsim computes the single-cell
+  metrics on the positions, for all cells and again for the cells that lie in a spot (the
+  metrics that end in `_in_spot`). The spot metrics that BEASTsim computes for a single-cell
+  tool are metrics of `mapping_metrics_spot`, not of this component.
+
+  The summary file of METRICS is turned into a score file by `metrics/collect_scores`, with the
+  raw values of the metrics of this subtask (the mean over the items of a metric that have a
+  value), without scaling. With one seed per run, the run-to-run metrics of BEASTsim are left out.
+  A metric of the cells is the mean over the cells a method placed (or placed in a spot): a method
+  that places few cells is not penalized for the others in that metric, only in the coverage
+  (`coverage_c`). BEASTsim's own scaled scores fill the missing items with the random floor;
+  this task does not scale yet.
+
+  The workflow is shared with `mapping_metrics_spot` (src/metrics/mapping_metrics/main.nf). The
+  list below is every single-cell metric of metrics.json of BEASTsim (made by
+  scripts/project/update_metric_list.py). The labels come from metrics.json; the lowest and
+  highest possible values and the directions follow from the definitions of the metrics in
+  BEASTsim, and the true control scores better than the random ones on every metric in the stated
+  direction.
+info:
+  metric_type: sc
+  metrics:
+  - name: coverage_c
+    label: Coverage
+    summary: BEASTsim metric coverage_c, the mean over every cell.
+    description: The BEASTsim metric `coverage_c` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell with a value (e.g.
+      a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: coverage_c_in_spot
+    label: Coverage (in spots)
+    summary: BEASTsim metric coverage_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `coverage_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_k_c
+    label: Hits (K)
+    summary: BEASTsim metric hits-k_c, the mean over every cell.
+    description: The BEASTsim metric `hits-k_c` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell with a value (e.g.
+      a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: hits_k_c_in_spot
+    label: Hits (K) (in spots)
+    summary: BEASTsim metric hits-k_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `hits-k_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: reach_c_in_spot
+    label: Reach (in spots)
+    summary: BEASTsim metric reach_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `reach_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: false
+  - name: dens_lr_200_c
+    label: Density log ratio (200)
+    summary: BEASTsim metric dens-lr-200_c, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-200_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_200_c_in_spot
+    label: Density log ratio (200) (in spots)
+    summary: BEASTsim metric dens-lr-200_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-200_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_300_c
+    label: Density log ratio (300)
+    summary: BEASTsim metric dens-lr-300_c, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-300_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_lr_300_c_in_spot
+    label: Density log ratio (300) (in spots)
+    summary: BEASTsim metric dens-lr-300_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-lr-300_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_200_c
+    label: Density at true place (200)
+    summary: BEASTsim metric dens-true-loc-200_c, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-200_c` (correctness), computed on the predicted position
+      of every single cell, for the cells of the dataset, and reduced to the mean over every cell with a
+      value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_200_c_in_spot
+    label: Density at true place (200) (in spots)
+    summary: BEASTsim metric dens-true-loc-200_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-200_c` (correctness), computed on the predicted position
+      of every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean
+      over every cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_300_c
+    label: Density at true place (300)
+    summary: BEASTsim metric dens-true-loc-300_c, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-300_c` (correctness), computed on the predicted position
+      of every single cell, for the cells of the dataset, and reduced to the mean over every cell with a
+      value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: dens_true_loc_300_c_in_spot
+    label: Density at true place (300) (in spots)
+    summary: BEASTsim metric dens-true-loc-300_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `dens-true-loc-300_c` (correctness), computed on the predicted position
+      of every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean
+      over every cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_sc_c
+    label: Euclidean
+    summary: BEASTsim metric euc-sc_c, the mean over every cell.
+    description: The BEASTsim metric `euc-sc_c` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell with a value (e.g.
+      a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: euc_sc_c_in_spot
+    label: Euclidean (in spots)
+    summary: BEASTsim metric euc-sc_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `euc-sc_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: nbr_c_100_c
+    label: Neighbors (100)
+    summary: BEASTsim metric nbr-c-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_100_c_in_spot
+    label: Neighbors (100) (in spots)
+    summary: BEASTsim metric nbr-c-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_150_c
+    label: Neighbors (150)
+    summary: BEASTsim metric nbr-c-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_150_c_in_spot
+    label: Neighbors (150) (in spots)
+    summary: BEASTsim metric nbr-c-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_50_c
+    label: Neighbors (50)
+    summary: BEASTsim metric nbr-c-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-50_c` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell with a value (e.g.
+      a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_c_50_c_in_spot
+    label: Neighbors (50) (in spots)
+    summary: BEASTsim metric nbr-c-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-c-50_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_10_c
+    label: Neighbor geometry (10)
+    summary: BEASTsim metric nbr-geo-10_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-10_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_10_c_in_spot
+    label: Neighbor geometry (10) (in spots)
+    summary: BEASTsim metric nbr-geo-10_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-10_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_30_c
+    label: Neighbor geometry (30)
+    summary: BEASTsim metric nbr-geo-30_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-30_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_geo_30_c_in_spot
+    label: Neighbor geometry (30) (in spots)
+    summary: BEASTsim metric nbr-geo-30_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-geo-30_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: moran_g
+    label: Moran's I
+    summary: BEASTsim metric moran_g, the mean over every gene.
+    description: The BEASTsim metric `moran_g` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every gene with a value (e.g.
+      a cell that is placed, or placed in a spot). Lower is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: +.inf
+    maximize: false
+  - name: nbr_g_100_c
+    label: Neighbor genes (100)
+    summary: BEASTsim metric nbr-g-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_100_c_in_spot
+    label: Neighbor genes (100) (in spots)
+    summary: BEASTsim metric nbr-g-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_150_c
+    label: Neighbor genes (150)
+    summary: BEASTsim metric nbr-g-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_150_c_in_spot
+    label: Neighbor genes (150) (in spots)
+    summary: BEASTsim metric nbr-g-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_50_c
+    label: Neighbor genes (50)
+    summary: BEASTsim metric nbr-g-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-50_c` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell with a value (e.g.
+      a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: nbr_g_50_c_in_spot
+    label: Neighbor genes (50) (in spots)
+    summary: BEASTsim metric nbr-g-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-g-50_c` (correctness), computed on the predicted position of every
+      single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over every
+      cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: -1
+    max: 1
+    maximize: true
+  - name: profile_ct
+    label: Cell type profile
+    summary: BEASTsim metric profile_ct, the mean over every cell type.
+    description: The BEASTsim metric `profile_ct` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell type with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: census_ct
+    label: Cell type census
+    summary: BEASTsim metric census_ct, the mean over every cell type.
+    description: The BEASTsim metric `census_ct` (correctness), computed on the predicted position of every
+      single cell, for the cells of the dataset, and reduced to the mean over every cell type with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_100_c
+    label: Neighbor types (100)
+    summary: BEASTsim metric nbr-ct-100_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_100_c_in_spot
+    label: Neighbor types (100) (in spots)
+    summary: BEASTsim metric nbr-ct-100_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-100_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_150_c
+    label: Neighbor types (150)
+    summary: BEASTsim metric nbr-ct-150_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_150_c_in_spot
+    label: Neighbor types (150) (in spots)
+    summary: BEASTsim metric nbr-ct-150_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-150_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_50_c
+    label: Neighbor types (50)
+    summary: BEASTsim metric nbr-ct-50_c, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-50_c` (correctness), computed on the predicted position of
+      every single cell, for the cells of the dataset, and reduced to the mean over every cell with a value
+      (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+  - name: nbr_ct_50_c_in_spot
+    label: Neighbor types (50) (in spots)
+    summary: BEASTsim metric nbr-ct-50_c on the cells in a spot, the mean over every cell.
+    description: The BEASTsim metric `nbr-ct-50_c` (correctness), computed on the predicted position of
+      every single cell, for the cells that lie in a spot in the ground truth, and reduced to the mean over
+      every cell with a value (e.g. a cell that is placed, or placed in a spot). Higher is better.
+    references:
+      doi: []
+    links: {}
+    min: 0
+    max: 1
+    maximize: true
+resources:
+  - type: nextflow_script
+    path: /src/metrics/mapping_metrics/main.nf
+    entrypoint: run_wf
+  - path: /modules/scspatialmap/modules/local/assignment
+  - path: /modules/scspatialmap/modules/local/metrics
+dependencies:
+  - name: metrics/collect_scores
+runners:
+  - type: nextflow
