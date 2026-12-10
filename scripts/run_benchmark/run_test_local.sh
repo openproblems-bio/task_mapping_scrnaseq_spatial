@@ -1,16 +1,18 @@
 #!/bin/bash
 
-# End-to-end test of the Nextflow components (methods, control methods and mapping_metrics have
+# End-to-end test of the Nextflow components (methods, control methods and the metrics have
 # a Nextflow runner only, so `viash ns test` skips them): runs run_benchmark with every method and
 # control on the tiny spot test data, then checks the outputs and the configs with
-# scripts/run_benchmark/check_test_outputs.py.
+# scripts/run_benchmark/check_test_outputs.py, which also checks the subtasks: every method is
+# scored by the metric component of its own type only (mapping_metrics_spot or mapping_metrics_sc).
 # Needs the components built (viash ns build --parallel --setup cachedbuild), the test resources
 # (scripts/create_test_resources/tiny_spot.sh), the local METRICS image
 # (scripts/create_test_resources/metrics_image.sh) and the image openproblems/base_python:1.
 #
 # Usage: scripts/run_benchmark/run_test_local.sh
 # The results go to resources/results/test_tiny/ (replaced on every run), the Nextflow work
-# directory is work_test_tiny/ (kept, so a rerun resumes).
+# directory is work_test_tiny/ (kept, so a rerun resumes). PUBLISH_DIR and WORK_DIR name other
+# directories.
 # EXTRA_CONFIG names a Nextflow config that is read after test.config.
 
 # get the root of the directory
@@ -26,7 +28,7 @@ for f in sc sc_all sp solution; do
   [ -f "$DATA/$f.h5ad" ] || { echo "$DATA/$f.h5ad not found: run scripts/create_test_resources/tiny_spot.sh first" >&2; exit 1; }
 done
 
-publish_dir="resources/results/test_tiny"
+publish_dir="${PUBLISH_DIR:-resources/results/test_tiny}"
 rm -rf "$publish_dir"
 mkdir -p "$publish_dir"
 
@@ -39,7 +41,7 @@ nextflow run . \
   -main-script target/nextflow/workflows/run_benchmark/main.nf \
   -profile docker \
   -resume \
-  -work-dir work_test_tiny \
+  -work-dir "${WORK_DIR:-work_test_tiny}" \
   -with-trace "$publish_dir/trace.txt" \
   -c common/nextflow_helpers/labels_ci.config \
   -c "scripts/run_benchmark/test.config${EXTRA_CONFIG:+,$EXTRA_CONFIG}" \
