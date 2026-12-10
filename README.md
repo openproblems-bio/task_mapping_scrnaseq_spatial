@@ -50,4 +50,6 @@ viash ns test --parallel
 scripts/run_benchmark/run_test_local.sh
 ```
 
+The task has two subtasks, `spot` (every cell is scored by the spot it is mapped to) and `sc` (by its predicted position). A method is in the subtasks of its `info.method_types`, is run once in each and is scored there by the metric component of that subtask only (`mapping_metrics_spot` or `mapping_metrics_sc`, see `src/metrics/mapping_metrics/README.md`); the methods that return positions are in both (in `spot`, a position is scored by its nearest spot center). The website shows the subtasks as presets: `scripts/results/config.json` (written by `scripts/results/make_config.py`) goes next to the results of a release in openproblems-bio/results, as `<task>/<version>/config.json`.
+
 For more information on the OpenProblems v2, check out the [documentation](https://openproblems.bio/documentation/).
