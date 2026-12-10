@@ -33,24 +33,27 @@ info:
   # dataset, see scripts/create_test_resources/tiny_spot.sh) are not uploaded yet.
   test_resources: []
 
-# TODO: add the orcid of every author (info: orcid).
 authors:
   - name: Lucas A. D. T. Dyssel
     roles: [author, maintainer]
     info:
       github: lucas02061
+      orcid: 0009-0000-7426-9123
   - name: Luis Heinzlmeier
     roles: [author]
     info:
       github: LuisHeinzlmeier
+      # TODO: add the orcid of Luis Heinzlmeier (info: orcid).
   - name: Ask Madsen
     roles: [author]
     info:
       github: askmadsen
+      orcid: 0009-0007-3986-3945
   - name: Tomás Bordoy García-Carpintero
     roles: [author]
     info:
       github: tomasbordoy
+      orcid: 0009-0000-1350-2139
 
 config_mods: |
   .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h", process_single : "cpus = 1; memory = 6.Gb; time = 4.h", process_low : "cpus = 2; memory = 12.Gb; time = 4.h", process_medium : "cpus = 6; memory = 36.Gb; time = 8.h", process_high : "cpus = 12; memory = 72.Gb; time = 16.h" }
