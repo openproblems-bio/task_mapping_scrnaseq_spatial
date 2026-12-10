@@ -42,6 +42,14 @@ info:
         description: Parameters of the spot layout
         required: true
       - type: string
+        name: label_column
+        description: "The column of the cell types in the common dataset, chosen with `--label_column` of `process_dataset`. Not in the files of scspatialmap."
+        required: false
+      - type: integer
+        name: n_cells_dropped_unlabeled
+        description: "Number of cells left out by `process_dataset` because they have no cell type (`unknown`, `not_reported`, empty or missing). Not in the files of scspatialmap."
+        required: false
+      - type: string
         name: dataset_id
         description: "A unique identifier for the dataset. Written by the `process_datasets` workflow; not in the files of scspatialmap: the benchmark then falls back on the id of the run."
         required: false

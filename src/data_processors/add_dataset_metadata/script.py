@@ -19,6 +19,8 @@ metadata = {key: value for key, value in cells.uns.items() if key.startswith("da
 if "dataset_id" not in metadata:
     raise ValueError(f"{par['input_cells']} has no dataset_id in .uns")
 print(f">> Dataset metadata: {sorted(metadata)}", flush=True)
+# how the cells were chosen, kept in the solution
+processing = {key: cells.uns[key] for key in ["label_column", "n_cells_dropped_unlabeled"] if key in cells.uns}
 
 files = {name: ad.read_h5ad(par[f"input_{name}"]) for name in ["sc", "sc_all", "sp", "solution"]}
 
@@ -43,4 +45,6 @@ print(
 
 for name, adata in files.items():
     adata.uns.update(metadata)
+    if name == "solution":
+        adata.uns.update(processing)
     adata.write_h5ad(par[f"output_{name}"], compression="gzip")

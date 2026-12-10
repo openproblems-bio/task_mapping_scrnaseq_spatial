@@ -6,7 +6,7 @@ description: |
   The last step of the `process_datasets` workflow. CREATE_PSEUDOSPOTS of scspatialmap keeps the
   `.uns` of its input only in the ground truth; this step copies the dataset metadata (the
   `dataset_*` keys of the `.uns` of `--input_cells`) into the `.uns` of every task file, as other
-  tasks of OpenProblems do. It also checks that the files fit together: the solution and the
+  tasks of OpenProblems do, and `label_column` and `n_cells_dropped_unlabeled` into the solution. It also checks that the files fit together: the solution and the
   file of all cells hold every cell of the input, and the single-cell file holds exactly the cells
   that lie in a spot.
 arguments:

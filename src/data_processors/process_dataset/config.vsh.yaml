@@ -9,7 +9,9 @@ description: |
   counts in `.X`, the cell types in `.obs['cell_type']` and the positions in micrometers in
   `.obsm['spatial']`. The positions are the table's `obsm['spatial']` times
   `micrometers_per_unit` of the store, shifted so that the smallest x and y are 0. Cells without
-  a cell type are left out. The genes are named by `feature_name`. The dataset metadata of the
+  a cell type (`unknown` or `not_reported` in any case, empty or missing) are left out; their
+  number is written to `.uns['n_cells_dropped_unlabeled']` and the column of the cell types to
+  `.uns['label_column']`. The genes are named by `feature_name`. The dataset metadata of the
   store (id, name, summary, description, url, reference, license, organism) is written to `.uns`,
   where CREATE_PSEUDOSPOTS keeps it in the ground truth.
 arguments:
@@ -32,7 +34,8 @@ arguments:
     example: cells.h5ad
     description: |
       The cells: raw counts in `.X`, `.obs['cell_type']`, positions in micrometers in
-      `.obsm['spatial']` and the dataset metadata in `.uns`.
+      `.obsm['spatial']`, and in `.uns` the dataset metadata, `label_column` and
+      `n_cells_dropped_unlabeled`.
 resources:
   - type: python_script
     path: script.py

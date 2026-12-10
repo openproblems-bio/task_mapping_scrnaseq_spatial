@@ -39,14 +39,18 @@ if not regions <= CELL_REGIONS:
 if attrs.get("micrometers_per_unit") is None:
     raise ValueError("the store has no `micrometers_per_unit`: the spots cannot be made in micrometers")
 
-# cells without a cell type cannot be scored by cell type, so they are left out
+# cells without a cell type ("unknown", "not_reported", empty or missing) cannot be scored by
+# cell type, so they are left out
+UNLABELED = {"", "unknown", "not_reported"}
 label_column = par["label_column"] or "cell_type"
 if label_column not in table.obs:
     raise ValueError(f"the table has no column {label_column!r}; columns: {list(table.obs.columns)}")
 table.obs["cell_type"] = table.obs[label_column]
 print(f">> Cell types from obs[{label_column!r}]", flush=True)
 cell_type = table.obs["cell_type"].astype(object)
-labelled = (cell_type.notna() & (cell_type.astype(str).str.strip() != "")).to_numpy()
+labelled = (cell_type.notna() & ~cell_type.astype(str).str.strip().str.lower().isin(UNLABELED)).to_numpy()
+n_dropped = int((~labelled).sum())
+print(f">> Dropped {n_dropped} of {table.n_obs} cells without a cell type", flush=True)
 table = table[labelled].copy()
 
 counts = table.layers["counts"]
@@ -64,13 +68,17 @@ output = ad.AnnData(
                      index=table.obs_names.astype(str)),
     var=var,
     obsm={"spatial": xy},
-    uns={key: attrs[key] for key in METADATA if attrs.get(key) is not None},
+    uns={
+        **{key: attrs[key] for key in METADATA if attrs.get(key) is not None},
+        "label_column": label_column,
+        "n_cells_dropped_unlabeled": n_dropped,
+    },
 )
 output.var_names_make_unique()
 output.obs_names_make_unique()
 
 print(
-    f">> {output.n_obs} cells ({int((~labelled).sum())} without a cell type left out), {output.n_vars} genes, "
+    f">> {output.n_obs} cells ({n_dropped} without a cell type left out), {output.n_vars} genes, "
     f"{output.obs['cell_type'].nunique()} cell types; positions in micrometers "
     f"({attrs['micrometers_per_unit']} per unit), extent {np.ptp(xy, axis=0).round(1)}",
     flush=True,
