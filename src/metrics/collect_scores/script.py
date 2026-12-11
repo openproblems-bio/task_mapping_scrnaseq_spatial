@@ -36,7 +36,7 @@ for path in par["input"]:
   print(f"  {path}: {len(results)} results", flush=True)
   for result in results:
     # only the metrics of the subtask: BEASTsim gives a single-cell tool its single-cell metrics
-    # (mode sc) and its spot metrics (mode spot, on the spot each position is assigned to)
+    # (mode sc) and spot metrics (mode spot, on the spot each position falls in)
     if result.get("mode", "spot") != par["metric_type"]:
       continue
     if result.get("mean") is None:

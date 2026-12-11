@@ -1,23 +1,25 @@
 // The workflow of the two metric components `mapping_metrics_spot` and `mapping_metrics_sc`:
 // both name this file as their script, and the component tells its subtask with
-// `info.metric_type` in its config. BEASTsim computes for a spot tool its spot metrics, and for
-// a single-cell tool its single-cell metrics and its spot metrics; the component keeps the ones
-// of its own subtask (`--metric_type` of collect_scores).
+// `info.metric_type` in its config. collect_scores keeps the metrics of that subtask
+// (`--metric_type`): BEASTsim also gives a single-cell tool spot metrics, which are not used.
 
 include { ASSIGNMENT as ASSIGN_SPOT } from "${meta.resources_dir}/assignment/main.nf"
 include { ASSIGNMENT as ASSIGN_SC } from "${meta.resources_dir}/assignment/main.nf"
-include { METRICS as METRICS_SPOT } from "${meta.resources_dir}/metrics/main.nf"
-include { METRICS as METRICS_SC } from "${meta.resources_dir}/metrics/main.nf"
+include { METRICS } from "${meta.resources_dir}/metrics/main.nf"
 
 // the settings of the spot test profile of scspatialmap (conf/test_spot.config), the others
 // as the defaults in its nextflow.config: [metrics, overlap_k_values, geometry_k_values,
 // density_radii, pct_least_abundant_genes]; the mode ('spot' or 'sc') goes in front
 metrics_settings = ["all", "50,100,150", "10,30", "200,300", "0.01,0.1,0.2"]
 // to_categorical_methods = 'max' in the test profile: every cell to its spot with the highest
-// weight. a position (sc) is assigned to the spot it falls in, with the layout and spot size in
-// the ground truth; the module then only checks the name of the layout and puts it in the tool
-// name, `<tool>-<layout>` as in scspatialmap
+// weight. in the sc subtask a position is assigned to the spot it falls in, with the layout and
+// spot size in the ground truth; the module then only checks the name of the layout and puts
+// it in the tool name, `<tool>-<layout>` as in scspatialmap
 spot_assignment = "max"
+// in the spot subtask a position is moved to its nearest spot center, also when it lies outside
+// every spot, and written as a spot tool writes its prediction, with probability 1 for that
+// spot: BEASTsim then scores it as a spot tool, on the assignment and on the probabilities
+position_assignment = "nearest"
 
 // the subtask of this component: 'spot' (the cells are scored by their spot) or 'sc' (by their
 // position)
@@ -43,10 +45,12 @@ workflow run_wf {
       if (metric_type == "sc" && type != "sc") {
         error "${component_name} scores positions only: ${id} is a prediction of type '${type}'"
       }
-      def method = type == "sc" ? state.layout : spot_assignment
+      def method = type == "spot"
+        ? spot_assignment
+        : (metric_type == "spot" ? position_assignment : state.layout)
       def meta = [id: state.dataset_id.replaceAll(/[^A-Za-z0-9_-]/, "_"), run_id: id, type: type]
       def tool = "${state.method_id.replace('_', '-')}-${method}".toString()
-      // a position is assigned to a spot with the layout of the ground truth
+      // a position is assigned to a spot of the ground truth
       def gt = type == "sc" ? state.input_solution : []
       [meta, state.input_prediction, tool, gt, method]
     }
@@ -63,19 +67,13 @@ workflow run_wf {
     | map { meta, tool, predictions -> [meta.run_id, meta, tool, predictions] }
     | join(input_ch)
     | map { run_id, meta, tool, predictions, state -> [meta, tool, predictions, state.input_solution] }
-    | branch { meta, tool, predictions, gt ->
-      spot: meta.type == "spot"
-      sc: meta.type == "sc"
-    }
 
-  // the mode goes to the module as scspatialmap passes it, but BEASTsim itself tells the kind of
-  // tool from the prediction (a spot tool has layers['probs']) and computes the sc and spot metrics
-  // of a position prediction alike; the split in two processes only keeps them apart in the trace
-  METRICS_SPOT(predictions_ch.spot, ["spot"] + metrics_settings)
-  METRICS_SC(predictions_ch.sc, ["sc"] + metrics_settings)
+  // the mode of the subtask: 'spot' for the predictions of spot tools and for the positions
+  // moved to their nearest spot, 'sc' for positions. BEASTsim itself tells the kind of tool
+  // from the prediction (a spot tool has layers['probs'])
+  METRICS(predictions_ch, [metric_type] + metrics_settings)
 
-  output_ch = METRICS_SPOT.out.results
-    | mix(METRICS_SC.out.results)
+  output_ch = METRICS.out.results
     | map { meta, csvs -> [meta.run_id, [metric_files: csvs instanceof List ? csvs : [csvs]]] }
     | join(input_ch)
     | map { id, metric_state, state -> [id, state + metric_state] }

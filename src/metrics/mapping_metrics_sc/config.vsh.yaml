@@ -9,8 +9,9 @@ description: |
   (modules/scspatialmap/modules/local/{assignment,metrics}), each with its own container, as the
   benchmark of scspatialmap does for a single-cell tool: BEASTsim computes the single-cell
   metrics on the positions, for all cells and again for the cells that lie in a spot (the
-  metrics that end in `_in_spot`). The spot metrics that BEASTsim computes for a single-cell
-  tool are metrics of `mapping_metrics_spot`, not of this component.
+  metrics that end in `_in_spot`). The spot metrics that BEASTsim also computes for a
+  single-cell tool, on the spot each position falls in, are left out: a single-cell method gets
+  its spot metrics in the spot subtask (`mapping_metrics_spot`).
 
   The summary file of METRICS is turned into a score file by `metrics/collect_scores`, with the
   raw values of the metrics of this subtask (the mean over the items of a metric that have a
@@ -24,7 +25,7 @@ description: |
   list below is every single-cell metric of metrics.json of BEASTsim (made by
   scripts/project/update_metric_list.py). The labels come from metrics.json; the lowest and
   highest possible values and the directions follow from the definitions of the metrics in
-  BEASTsim, and the true control scores better than the random ones on every metric in the stated
+  BEASTsim, and the true control scores better than the random one on every metric in the stated
   direction.
 info:
   metric_type: sc

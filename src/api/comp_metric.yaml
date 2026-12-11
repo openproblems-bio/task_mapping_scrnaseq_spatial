@@ -25,7 +25,7 @@ arguments:
     default: spot
     description: |
       The kind of prediction: `spot` (a cell x spot matrix) or `sc` (a position for each cell).
-      A metric of type `spot` scores both kinds, a position by the spot it is assigned to; a
+      A metric of type `spot` scores both kinds, a position by its nearest spot center; a
       metric of type `sc` scores positions only.
   - name: "--layout"
     type: string
@@ -33,7 +33,7 @@ arguments:
     default: grid
     description: |
       The spot layout of the dataset (`uns['spot_geometry']['method']` of the ground truth). Only
-      used for a prediction of type `sc`, whose positions are assigned to the spots of this layout.
+      used by a metric of type `sc`, which assigns the positions to the spots of this layout.
   - name: "--dataset_id"
     type: string
     required: true

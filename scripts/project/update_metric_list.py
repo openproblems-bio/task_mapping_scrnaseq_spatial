@@ -15,9 +15,9 @@ the stated direction.
 
 A metric belongs to one component, by the mode in which BEASTsim computes it:
 - mapping_metrics_spot: the spot metrics (`floor_spot` in metrics.json), on the one-hot assignment
-  of the cells to spots and on the weights of a spot tool (`_w`). BEASTsim computes the ones on
-  the assignment for a single-cell tool as well (`floor_sc` too), on the spot each position is
-  assigned to: this is how a single-cell method takes part in the spot subtask;
+  of the cells to spots and on the weights (`_w`). A single-cell method takes part in the spot
+  subtask with every position moved to its nearest spot center, written as weights of 1 for
+  that spot, so it has all of these metrics;
 - mapping_metrics_sc: the single-cell metrics, on the positions (`floor_sc` only).
 
 The ids follow metrics/collect_scores: lower case, `%` becomes `pct`, other signs `_`, and the
@@ -38,7 +38,7 @@ CONFIGS = {
 # the controls of each kind of method: the true one and the random ones
 CONTROLS = {
   "spot": ("true_mapping", ["random_mapping"]),
-  "sc": ("true_positions", ["random_shuffle_positions", "random_uniform_positions"]),
+  "sc": ("true_positions", ["random_uniform_positions"]),
 }
 
 # lowest value, highest value and whether higher is better, from the definitions of the metrics
@@ -89,17 +89,15 @@ def describe(name, info, in_spot):
     raise ValueError(f"no range known for the BEASTsim metric {name}: add it to RANGES")
   lo, hi, up = match
   sc_only = "floor_sc" in info and "floor_spot" not in info
-  spot_only = "floor_spot" in info and "floor_sc" not in info
   if sc_only:
     on = ("the predicted position of every single cell, for the cells "
           + ("that lie in a spot in the ground truth" if in_spot else "of the dataset"))
   elif weights:
-    on = "the cell x spot weights of a spot method (layers['probs']; spot methods only)"
-  elif spot_only:
-    on = "the one-hot assignment of every cell to its spot with the highest weight (spot methods only)"
+    on = ("the cell x spot weights: of a spot method its weights (layers['probs']), of a "
+          "single-cell method a weight of 1 for the spot center nearest to its predicted position")
   else:
     on = ("the one-hot assignment of every cell to a spot: for a spot method its spot with the "
-          "highest weight, for a single-cell method the spot its predicted position is assigned to")
+          "highest weight, for a single-cell method the spot center nearest to its predicted position")
   label = info["label"] + (" (in spots)" if in_spot else "")
   if weights and "(W)" not in label and not label.endswith("W)"):
     label += " (W)"

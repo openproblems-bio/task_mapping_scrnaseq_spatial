@@ -13,7 +13,7 @@ description: |
   accepts: lower case, `%` becomes `pct` and every other sign becomes `_`
   (e.g. `cosi-la-1.0%_g_w` becomes `cosi_la_1_0pct_g_w`). Only the metrics of
   `--metric_type` are kept: BEASTsim gives a single-cell tool both its single-cell metrics (mode
-  `sc`) and its spot metrics (mode `spot`, on the spot each position is assigned to).
+  `sc`) and spot metrics (mode `spot`, on the spot each position falls in).
 arguments:
   - name: --input
     type: file
