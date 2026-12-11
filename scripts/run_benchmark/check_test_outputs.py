@@ -10,16 +10,19 @@ configs of the components it ran.
   only;
 - a prediction has the field its method type needs (X for `spot`, obsm['spatial'] for `sc`),
   one row per cell of its input (sc_all.h5ad in the `sc` subtask if the dataset has it, else
-  sc.h5ad) and, for `spot`, one column per spot; a score has as many values as ids, and at least
+  sc.h5ad; for a control that returns positions, one row per cell of the ground truth) and, for `spot`, one column per spot; a score has as many values as ids, and at least
   one value is finite;
 - subtasks: a method has one run in each subtask of its info.method_types (an sc method with
-  `[sc, spot]` has two: on sc_all.h5ad for `sc`, on sc.h5ad for `spot`); every prediction is
-  scored once, by the metric component of the subtask of its run (mapping_metrics_spot or
-  mapping_metrics_sc), and its metric ids are metrics of that component only, so an sc method
-  has spot metrics only from its run on the cells in a spot and sc metrics only from its run on
-  all cells; no metric id is in both components; in score_uns.yaml every metric has values of
-  the runs of its own subtask only, and of at least two controls of that subtask, as
-  OpenProblems scales a metric between the controls that have a value for it;
+  `[sc, spot]` has two: on sc_all.h5ad for `sc`, on sc.h5ad for `spot`), or, if the file of all
+  cells is the same as sc.h5ad, one run that is scored in each of its subtasks; a prediction
+  is scored once per subtask of its run, by the metric component of that subtask
+  (mapping_metrics_spot or mapping_metrics_sc), and the metric ids are metrics of that
+  component only, so an sc method has spot metrics only from its run on the cells in a spot
+  and sc metrics only from its run on all cells; no metric id is in both components; in
+  score_uns.yaml every metric has values of the runs of its own subtask only, and of at least
+  two controls of that subtask, as OpenProblems scales a metric between the controls that have
+  a value for it; every method of the spot subtask has a value for every spot metric that a
+  spot method has a value for;
 - every method, control method and metric config passes check_config of the openproblems
   package, as common/component_tests/check_config.py runs it on a built config (helpers
   without info.type are skipped).
@@ -32,6 +35,7 @@ Usage: python scripts/run_benchmark/check_test_outputs.py --results <publish dir
 """
 
 import argparse
+import filecmp
 import glob
 import json
 import math
@@ -48,6 +52,8 @@ from openproblems.project import check_config, read_viash_config
 parser = argparse.ArgumentParser()
 parser.add_argument("--results", required=True, help="the publish dir of the test run")
 parser.add_argument("--data", required=True, help="the dir with sc, sc_all, sp and solution.h5ad")
+parser.add_argument("--sc_all", help="the file of all cells the run got (default: sc_all.h5ad "
+                    "of --data, if it is there)")
 args = parser.parse_args()
 
 # checks that are known to fail, by name, with a part of their error message
@@ -240,18 +246,24 @@ with open(runs_paths[0]) as f:
 print(f"Read {len(runs)} runs from {runs_paths[0]}", flush=True)
 
 
-def n_obs(name):
-  path = os.path.join(args.data, f"{name}.h5ad")
-  return ad.read_h5ad(path, backed="r").n_obs if os.path.exists(path) else None
+def n_obs(path):
+  return ad.read_h5ad(path, backed="r").n_obs
 
 
-# the cells a run gets, as in run_benchmark: in the sc subtask sc_all.h5ad if the dataset has
-# it, in the spot subtask sc.h5ad
-n_sc = n_obs("sc")
-n_sc_all = n_obs("sc_all")
-n_cells_of_subtask = {"spot": n_sc, "sc": n_sc_all if n_sc_all is not None else n_sc}
-sc_input_of_subtask = {"spot": "sc", "sc": "sc_all" if n_sc_all is not None else "sc"}
-n_spots = n_obs("sp")
+# the cells a run gets, as in run_benchmark: in the sc subtask the file of all cells if the
+# dataset has it, in the spot subtask sc.h5ad. if the two are the same file, the two subtasks
+# share the runs
+sc_path = os.path.join(args.data, "sc.h5ad")
+sc_all_path = args.sc_all or os.path.join(args.data, "sc_all.h5ad")
+if not os.path.exists(sc_all_path):
+  sc_all_path = None
+sc_shared = sc_all_path is None or filecmp.cmp(sc_path, sc_all_path, shallow=False)
+info(f"file of all cells: {sc_all_path}; the subtasks get {'the same' if sc_shared else 'different'} cells")
+n_sc = n_obs(sc_path)
+n_cells_of_input = {"sc": n_sc, "sc_all": n_obs(sc_all_path) if sc_all_path else None}
+sc_input_of_subtask = {"spot": "sc", "sc": "sc_all" if sc_all_path else "sc"}
+n_spots = n_obs(os.path.join(args.data, "sp.h5ad"))
+n_solution = n_obs(os.path.join(args.data, "solution.h5ad"))
 prediction_spec = read_spec("src/api/file_prediction.yaml")
 score_spec = read_spec("src/api/file_score.yaml")
 # the subtasks: a method of type `spot` or `sc` is scored by the metric component of that type
@@ -295,27 +307,31 @@ for namespace, method in methods:
   method_runs = [r for r in runs if r.get("step") == "method" and r.get("method_id") == method]
   if not check(len(method_runs) > 0, f"{method}: run attempted", "not in runs.yaml"):
     continue
-  # one run in each subtask of the method
-  run_subtasks = sorted(str(r.get("subtask")) for r in method_runs)
+  # one run in each subtask of the method, or one run for all of them if they share the cells
+  run_subtasks = sorted(str(s) for r in method_runs for s in (r.get("subtasks") or []))
   check(run_subtasks == method_subtasks, f"{method}: one run per subtask {method_subtasks}",
         f"runs in {run_subtasks}")
+  n_expected = 1 if sc_shared else len(method_subtasks)
+  check(len(method_runs) == n_expected, f"{method}: {n_expected} run(s)", f"{len(method_runs)}")
   for run in method_runs:
     subtask = run.get("subtask")
     if subtask not in SUBTASKS:
       continue
-    other_subtask = "spot" if subtask == "sc" else "sc"
     # the run of a subtask got the cells of that subtask
     sc_input = (run.get("dataset_artifacts") or {}).get("sc_input")
     check(sc_input == sc_input_of_subtask[subtask],
-          f"{run['run_id']}: {subtask} run on {sc_input_of_subtask[subtask]}.h5ad", f"{sc_input}")
+          f"{run['run_id']}: {subtask} run on {sc_input_of_subtask[subtask]}", f"{sc_input}")
     ok = check(run.get("status") == "succeeded", f"{run['run_id']}: prediction made",
                f"status {run.get('status')}, exit code {run.get('exit_code')}, "
                f"error: {str(run.get('error', '')).strip()[-500:]}")
     path = stored_file(run)
     if ok and check(path is not None, f"{run['run_id']}: prediction published", f"{run.get('output')}"):
       try:
-        check_prediction(path, method, method_type, prediction_spec, n_cells_of_subtask[subtask],
-                         n_spots)
+        # a control that returns positions has one for every cell of the ground truth,
+        # whatever single cells the run got
+        n_cells = n_solution if namespace == "control_methods" and method_type == "sc" \
+          else n_cells_of_input[sc_input_of_subtask[subtask]]
+        check_prediction(path, method, method_type, prediction_spec, n_cells, n_spots)
       except Exception as e:
         check(False, f"{method}: prediction readable", repr(e))
 
@@ -323,11 +339,16 @@ for namespace, method in methods:
     if not check(len(metric_runs) > 0, f"{run['run_id']}: metric run attempted",
                  "not in runs.yaml (no prediction to score)"):
       continue
-    # one metric run, of the metric component of the subtask of the run
+    # one metric run per subtask of the run, of the metric component of that subtask
     components_run = sorted(str(r.get("metric_component")) for r in metric_runs)
-    check(components_run == [metric_component[subtask]],
-          f"{run['run_id']}: scored by {metric_component[subtask]} only", f"{components_run}")
+    components_expected = sorted(metric_component[s] for s in run.get("subtasks") or [])
+    check(components_run == components_expected,
+          f"{run['run_id']}: scored by {components_expected} only", f"{components_run}")
     for metric_run in metric_runs:
+      subtask = metric_run.get("subtask")
+      if subtask not in SUBTASKS:
+        continue
+      other_subtask = "spot" if subtask == "sc" else "sc"
       ok = check(metric_run.get("status") == "succeeded", f"{metric_run['run_id']}: score made",
                  f"status {metric_run.get('status')}, exit code {metric_run.get('exit_code')}, "
                  f"error: {str(metric_run.get('error', '')).strip()[-500:]}")
@@ -351,9 +372,9 @@ method_run = {r["run_id"]: r for r in runs if r.get("step") == "method"}
 with_value = {}
 for row in score_rows:
   run = method_run.get((row.get("run_ids") or [None])[0]) or {}
-  check(run.get("subtask") == row.get("subtask") and run.get("method_id") == row["method_id"],
+  check(row.get("subtask") in (run.get("subtasks") or []) and run.get("method_id") == row["method_id"],
         f"{row.get('metric_run_id')}: the score is of the {row.get('subtask')} run of "
-        f"{row['method_id']}", f"run {run.get('run_id')} in subtask {run.get('subtask')}")
+        f"{row['method_id']}", f"run {run.get('run_id')} in subtasks {run.get('subtasks')}")
   for metric, value in zip(row["metric_ids"], row["metric_values"]):
     if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
       with_value.setdefault(metric, set()).add((row["method_id"], row.get("subtask")))
@@ -375,11 +396,21 @@ for subtask in SUBTASKS:
   no_value = sorted(metric_names[subtask] - set(scored))
   info(f"{component}: {len(scored)} of {len(metric_names[subtask])} metrics have a value"
        + (f"; without a value for any method on this data: {no_value}" if no_value else ""))
+# a method that returns positions is scored in the spot subtask as a spot method with one-hot
+# weights, so it has every spot metric a spot method has
+spot_only_methods = {m for m, types in method_types.items() if types == ["spot"]}
+position_methods = {m for m, types in method_types.items() if "spot" in types and "sc" in types}
+for method in sorted(position_methods):
+  missing = sorted(
+    m for m in metric_names["spot"]
+    if {x[0] for x in with_value.get(m, set())} & spot_only_methods
+    and (method, "spot") not in with_value.get(m, set()))
+  check(not missing, f"{method}: has every spot metric that a spot method has", f"{missing}")
 unknown = sorted(set(with_value) - metric_names["spot"] - metric_names["sc"])
 check(not unknown, "score_uns.yaml: every metric id is a metric of a metric component", f"{unknown}")
 
 # the reports per subtask are made as a review aid and never hold up the results
-for name in ["report"] + [f"report_{t}" for t in SUBTASKS]:
+for name in [f"report_{t}" for t in SUBTASKS]:
   found = glob.glob(os.path.join(args.results, "**", name, "report.html"), recursive=True)
   info(f"{name}/report.html: {'published' if found else 'not published'}")
 

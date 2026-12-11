@@ -8,7 +8,7 @@
 #
 # Usage: scripts/run_benchmark/run_hackathon.sh
 # The results go to resources/results/hackathon_<date>/ (results/ with the scores and runs,
-# report/ with the report of OpenProblems, trace.txt with the resources of every step).
+# report_spot/ and report_sc/ with the reports of OpenProblems, trace.txt with the resources of every step).
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"

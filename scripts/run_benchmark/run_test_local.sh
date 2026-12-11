@@ -13,6 +13,8 @@
 # The results go to resources/results/test_tiny/ (replaced on every run), the Nextflow work
 # directory is work_test_tiny/ (kept, so a rerun resumes). PUBLISH_DIR and WORK_DIR name other
 # directories.
+# INPUT_SC_ALL names another file of all cells than sc_all.h5ad of the test data; with a copy of
+# sc.h5ad the two subtasks get the same cells and every method is run once.
 # EXTRA_CONFIG names a Nextflow config that is read after test.config.
 
 # get the root of the directory
@@ -28,6 +30,7 @@ for f in sc sc_all sp solution; do
   [ -f "$DATA/$f.h5ad" ] || { echo "$DATA/$f.h5ad not found: run scripts/create_test_resources/tiny_spot.sh first" >&2; exit 1; }
 done
 
+INPUT_SC_ALL="${INPUT_SC_ALL:-$DATA/sc_all.h5ad}"
 publish_dir="${PUBLISH_DIR:-resources/results/test_tiny}"
 rm -rf "$publish_dir"
 mkdir -p "$publish_dir"
@@ -47,7 +50,7 @@ nextflow run . \
   -c "scripts/run_benchmark/test.config${EXTRA_CONFIG:+,$EXTRA_CONFIG}" \
   --id tiny_spot \
   --input_sc "$DATA/sc.h5ad" \
-  --input_sc_all "$DATA/sc_all.h5ad" \
+  --input_sc_all "$INPUT_SC_ALL" \
   --input_sp "$DATA/sp.h5ad" \
   --input_solution "$DATA/solution.h5ad" \
   --store_steps "method;metric" \
@@ -65,4 +68,5 @@ docker run --rm \
   openproblems/base_python:1 \
   python scripts/run_benchmark/check_test_outputs.py \
     --results "$publish_dir" \
-    --data "$DATA"
+    --data "$DATA" \
+    --sc_all "$INPUT_SC_ALL"
