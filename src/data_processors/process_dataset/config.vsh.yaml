@@ -9,7 +9,8 @@ description: |
   counts in `.X`, the cell types in `.obs['cell_type']` and the positions in micrometers in
   `.obsm['spatial']`. The positions are the table's `obsm['spatial']` times
   `micrometers_per_unit` of the store, shifted so that the smallest x and y are 0. Cells without
-  a cell type (`unknown` or `not_reported` in any case, empty or missing) are left out; their
+  a cell type (`unknown`, `not_reported`, `not reported`, `nan`, `NA` or `none` in any case, empty or
+  missing) are left out; their
   number is written to `.uns['n_cells_dropped_unlabeled']` and the column of the cell types to
   `.uns['label_column']`. The genes are named by `feature_name`. The dataset metadata of the
   store (id, name, summary, description, url, reference, license, organism) is written to `.uns`,

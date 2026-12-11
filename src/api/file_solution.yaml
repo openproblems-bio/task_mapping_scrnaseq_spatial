@@ -47,7 +47,7 @@ info:
         required: false
       - type: integer
         name: n_cells_dropped_unlabeled
-        description: "Number of cells left out by `process_dataset` because they have no cell type (`unknown`, `not_reported`, empty or missing). Not in the files of scspatialmap."
+        description: "Number of cells left out by `process_dataset` because they have no cell type (`unknown`, `not_reported`, `not reported`, `nan`, `NA` or `none` in any case, empty or missing). Not in the files of scspatialmap."
         required: false
       - type: string
         name: dataset_id

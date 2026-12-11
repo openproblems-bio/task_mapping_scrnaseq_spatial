@@ -39,19 +39,19 @@ if not regions <= CELL_REGIONS:
 if attrs.get("micrometers_per_unit") is None:
     raise ValueError("the store has no `micrometers_per_unit`: the spots cannot be made in micrometers")
 
-# cells without a cell type ("unknown", "not_reported", empty or missing) cannot be scored by
-# cell type, so they are left out
-UNLABELED = {"", "unknown", "not_reported"}
+# cells without a cell type (missing, empty, or one of the labels below, in any case and with
+# spaces around it) cannot be scored by cell type, so they are left out
+UNLABELED = {"", "unknown", "not_reported", "not reported", "nan", "na", "none"}
 label_column = par["label_column"] or "cell_type"
 if label_column not in table.obs:
     raise ValueError(f"the table has no column {label_column!r}; columns: {list(table.obs.columns)}")
 table.obs["cell_type"] = table.obs[label_column]
 print(f">> Cell types from obs[{label_column!r}]", flush=True)
 cell_type = table.obs["cell_type"].astype(object)
-labelled = (cell_type.notna() & ~cell_type.astype(str).str.strip().str.lower().isin(UNLABELED)).to_numpy()
-n_dropped = int((~labelled).sum())
+labeled = (cell_type.notna() & ~cell_type.astype(str).str.strip().str.lower().isin(UNLABELED)).to_numpy()
+n_dropped = int((~labeled).sum())
 print(f">> Dropped {n_dropped} of {table.n_obs} cells without a cell type", flush=True)
-table = table[labelled].copy()
+table = table[labeled].copy()
 
 counts = table.layers["counts"]
 counts = sparse.csr_matrix(counts) if not sparse.issparse(counts) else counts.tocsr()
