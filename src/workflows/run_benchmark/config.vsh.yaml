@@ -26,12 +26,11 @@ argument_groups:
         required: true
   - name: Outputs
     description: |
-      Next to the results, a `report/` directory is published with the results processed
-      as they are for the website, a quality control and an html report, made by
-      `reporting/process_task_results`. It is for reviewing the run: if making it fails,
-      the results are published all the same. The same is published per subtask in
-      `report_spot/` and `report_sc/`, with only the methods, controls and metrics of that
-      subtask.
+      Next to the results, a directory per subtask is published (`report_spot/`, `report_sc/`)
+      with the results of the methods, controls and metrics of that subtask, processed as they
+      are for the website, a quality control and an html report, made by
+      `reporting/process_task_results`. It is for reviewing the run: if making it fails, the
+      results are published all the same.
     arguments:
       - name: "--output_results"
         type: file
@@ -85,7 +84,9 @@ argument_groups:
       run, each once in every subtask of its `info.method_types`: a method with `[sc, spot]`
       is run on all cells (`--input_sc_all`) for the `sc` subtask and again on the cells in a
       spot (`--input_sc`) for the `spot` subtask; the second run has the id
-      `<dataset_id>/<method_id>/<paramset_name>/spot`. If `--methods_include` is defined, only those methods are run. If
+      `<dataset_id>/<method_id>/<paramset_name>/spot`. If `--input_sc_all` is not given or is
+      the same file as `--input_sc` (the same path, or the same size and checksum), it is run
+      once and that run is scored in both subtasks. If `--methods_include` is defined, only those methods are run. If
       `--methods_exclude` is defined, all methods except those specified are run.
       These arguments are mutually exclusive, so only `--methods_include` OR
       `--methods_exclude` can set but not both.
@@ -157,7 +158,6 @@ dependencies:
   - name: control_methods/true_mapping
   - name: control_methods/random_mapping
   - name: control_methods/true_positions
-  - name: control_methods/random_shuffle_positions
   - name: control_methods/random_uniform_positions
   - name: methods/tangram
   - name: methods/tangram_refined

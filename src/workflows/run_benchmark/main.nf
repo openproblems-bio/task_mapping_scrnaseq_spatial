@@ -12,7 +12,6 @@ methods = [
   true_mapping,
   random_mapping,
   true_positions,
-  random_shuffle_positions,
   random_uniform_positions,
   tangram,
   tangram_refined,
@@ -66,6 +65,38 @@ def scInput(state) {
   state.subtask == "sc" && state.input_sc_all ? state.input_sc_all : state.input_sc
 }
 
+// the md5 checksum of a file
+def md5Of(path) {
+  def digest = java.security.MessageDigest.getInstance("MD5")
+  path.withInputStream { stream ->
+    def buffer = new byte[1 << 20]
+    def n
+    while ((n = stream.read(buffer)) > 0) {
+      digest.update(buffer, 0, n)
+    }
+  }
+  digest.digest().encodeHex().toString()
+}
+
+// whether the two subtasks get the same single cells: the dataset has no file of all cells, or
+// it is the file of the cells in a spot (the same path, or the same size and checksum)
+def scShared(state) {
+  def sc = state.input_sc
+  def sc_all = state.input_sc_all
+  if (!sc_all || sc.toUriString() == sc_all.toUriString()) {
+    return true
+  }
+  sc.size() == sc_all.size() && md5Of(sc) == md5Of(sc_all)
+}
+
+// the subtasks a run of a method is scored in: its own subtask, and if the two subtasks get
+// the same single cells, the other subtasks of the method as well, so it is run once
+def runSubtasks(state, comp) {
+  state.sc_shared && state.subtask == methodType(comp)
+    ? [state.subtask] + (methodTypes(comp) - state.subtask)
+    : [state.subtask]
+}
+
 // the inputs of process_task_results, from the results directory of the run
 def reportInputs(state) {
   def results_dir = state.output_results
@@ -112,7 +143,12 @@ method_filter = { id, state, comp ->
     state.methods_exclude
   )
 
-  methodTypes(comp).contains(state.subtask) && paramset_check && method_check
+  // if the two subtasks get the same single cells, a method is run in its own subtask only
+  // and that run is scored in its other subtasks too (see runSubtasks)
+  def subtask_check = methodTypes(comp).contains(state.subtask) &&
+    !(state.sc_shared && state.subtask != methodType(comp))
+
+  subtask_check && paramset_check && method_check
 }
 
 // which metrics are run on a prediction: the ones of the subtask of its run, and of those the
@@ -131,6 +167,7 @@ metric_filter = { id, state, comp ->
 // <dataset_id>/<method_id>/<paramset_name>/<metric_id>
 // a method that is in a second subtask has a second run there, with the subtask in its id:
 // <dataset_id>/<method_id>/<paramset_name>/<subtask>/<metric_id>
+// (not if the two subtasks get the same single cells: its one run is then scored in both)
 method_run_id = { id, state, comp ->
   def run_id = id + "/" + comp.config.name + "/" + (state.paramset_name ?: "default")
   state.subtask == methodType(comp) ? run_id : run_id + "/" + state.subtask
@@ -156,6 +193,8 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           parent_run_id: step == "method" ? null : id,
           step: step,
           subtask: state.subtask,
+          // the subtasks a method run is scored in
+          subtasks: step == "method" ? runSubtasks(state, comp) : [state.subtask],
           dataset_id: state.dataset_uns.dataset_id,
           normalization_id: state.dataset_uns.normalization_id,
           method_id: step == "method" ? comp.config.name : state.method_id,
@@ -207,7 +246,7 @@ workflow run_wf {
   dataset_ch = input_ch
     // store join id
     | map{ id, state -> 
-      [id, state + ["_meta": [join_id: id]]]
+      [id, state + ["_meta": [join_id: id], sc_shared: scShared(state)]]
     }
 
     // extract the dataset metadata
@@ -239,7 +278,8 @@ workflow run_wf {
     }
 
     // one event per subtask: a method is run once in each of its subtasks (see method_filter),
-    // so a method with info.method_types [sc, spot] is run twice, on the cells of each subtask
+    // so a method with info.method_types [sc, spot] is run twice, on the cells of each subtask,
+    // unless the two subtasks get the same cells
     | flatMap { id, state ->
       subtasks.collect { subtask -> [id, state + [subtask: subtask]] }
     }
@@ -270,13 +310,20 @@ workflow run_wf {
         state + [
           method_id: comp.config.name,
           method_type: methodType(comp),
+          method_subtasks: runSubtasks(state, comp),
           method_run_id: id,
           method_output: output.output
         ]
       }
     )
 
-  metric_ch = method_ch
+  // one event per subtask a method run is scored in
+  method_subtask_ch = method_ch
+    | flatMap { id, state ->
+      state.method_subtasks.collect { subtask -> [id, state + [subtask: subtask]] }
+    }
+
+  metric_ch = method_subtask_ch
 
     // run all metrics
     | runEach(
@@ -332,7 +379,7 @@ workflow run_wf {
    * RECORD THE RUNS *
    *******************/
   attempted_ch = attemptedRuns(paramset_ch, "method", methods, method_filter, method_run_id)
-    | mix(attemptedRuns(method_ch, "metric", metrics, metric_filter, metric_run_id))
+    | mix(attemptedRuns(method_subtask_ch, "metric", metrics, metric_filter, metric_run_id))
     | joinStates { ids, states ->
       ["output", [attempted_runs: states.collect{it.run}]]
     }
@@ -448,15 +495,9 @@ workflow run_wf {
   // common/nextflow_helpers), and the report is published on its own, so it
   // never holds up the results.
   //
-  // one report on the whole run (report/) and one per subtask (report_spot/, report_sc/), with
-  // only the methods, controls and metrics of that subtask
-  report_files_ch = output_ch
-    | process_task_results.run(
-      fromState: { id, state -> reportInputs(state) },
-      toState: { id, output, state -> output }
-    )
-    | map { id, state -> reportFiles("report", state) }
-
+  // one report per subtask (report_spot/, report_sc/), with only the methods, controls and
+  // metrics of that subtask. there is no report on the two together: a method has no value for
+  // the metrics of a subtask it is not in, and the report counts a missing value as the worst
   subtask_report_chs = subtasks.collect { subtask ->
     def method_ids = methods.findAll{ methodTypes(it).contains(subtask) }.collect{ it.config.name }
     def metric_ids = metrics
@@ -472,7 +513,7 @@ workflow run_wf {
       )
       | map { id, state -> reportFiles("report_" + subtask, state) }
   }
-  report_files_ch = report_files_ch.mix(*subtask_report_chs)
+  report_files_ch = subtask_report_chs[0].mix(*subtask_report_chs.tail())
 
   /***********************
    * PUBLISH OTHER FILES *
