@@ -23,7 +23,8 @@ runs a metric component only on the runs of its own subtask:
   spot subtask the ASSIGNMENT module of scspatialmap moves every position to its nearest spot
   center, also when it lies outside every spot (method `nearest`), and writes it as the
   prediction of a spot method, with a weight of 1 for that spot. BEASTsim then computes every
-  spot metric on it, the ones on the weights (`_w`) included.
+  spot metric on it, the ones on the weights (`_w`) included; only the cross entropy of the
+  weights (`cros_c_w`) is left out for them, as it says nothing for weights of 0 or 1.
 
 A metric belongs to one component, and `collect_scores` keeps the metrics of the subtask of its
 component, so a metric of the spot subtask is scaled between the spot controls (`true_mapping`,

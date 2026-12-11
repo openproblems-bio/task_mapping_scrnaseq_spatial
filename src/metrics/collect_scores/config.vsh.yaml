@@ -29,6 +29,11 @@ arguments:
     description: |
       The subtask, the `info.metric_type` of the metric component: only the results of this
       mode in the summary file are kept.
+  - name: --exclude
+    type: string
+    multiple: true
+    required: false
+    description: Metric ids (as written to the score file) to leave out.
   - name: --dataset_id
     type: string
     required: true

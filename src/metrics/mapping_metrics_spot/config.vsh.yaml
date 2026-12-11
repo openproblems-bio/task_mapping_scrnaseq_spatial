@@ -16,8 +16,10 @@ description: |
     nearest spot center, also when it lies outside every spot (method `nearest` of ASSIGNMENT),
     and written as the prediction of a spot method with a weight of 1 for that spot. BEASTsim
     computes the same spot metrics on it; the metrics on the weights (`_w`) are then equal to
-    the ones on the assignment, as for any method with one-hot weights. For this subtask a
-    single-cell method is run on the same cells as the spot methods (`sc`, the cells in a spot).
+    the ones on the assignment, as for any method with one-hot weights. The cross entropy of
+    the weights (`cros_c_w`) is left out for a single-cell method: it says nothing for weights
+    that are all 0 or 1, so only spot methods have it. For this subtask a single-cell method is
+    run on the same cells as the spot methods (`sc`, the cells in a spot).
 
   The summary file of METRICS is turned into a score file by `metrics/collect_scores`, with the
   raw values of the metrics of this subtask (the mean over the items of a metric that have a

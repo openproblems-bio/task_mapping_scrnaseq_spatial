@@ -20,6 +20,9 @@ spot_assignment = "max"
 // every spot, and written as a spot tool writes its prediction, with probability 1 for that
 // spot: BEASTsim then scores it as a spot tool, on the assignment and on the probabilities
 position_assignment = "nearest"
+// the spot metrics that are left out for positions moved to their nearest spot: the cross
+// entropy of the weights says nothing for weights that are all 0 or 1
+position_exclude = ["cros_c_w"]
 
 // the subtask of this component: 'spot' (the cells are scored by their spot) or 'sc' (by their
 // position)
@@ -81,12 +84,16 @@ workflow run_wf {
       // the two metric components each have this step: a key of its own for each
       key: "collect_scores_" + metric_type,
       fromState: { id, state ->
-        [
+        def args = [
           input: state.metric_files,
           metric_type: metric_type,
           dataset_id: state.dataset_id,
           method_id: state.method_id
         ]
+        if (metric_type == "spot" && state.prediction_type == "sc") {
+          args.exclude = position_exclude
+        }
+        args
       },
       toState: { id, output, state -> [output: output.output] }
     )

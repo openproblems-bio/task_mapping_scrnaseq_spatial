@@ -53,12 +53,13 @@ Path("metrics/ds_tangram-max_summary.json").write_text(json.dumps(summary([
 Path("metrics/ds_tangram-max_c.csv").write_text("a,b\n1,2\n")
 
 
-def run(inputs, output="score.json", metric_type="spot"):
+def run(inputs, output="score.json", metric_type="spot", exclude=None):
   return subprocess.run(
     [
       meta["executable"],
       "--input", ";".join(inputs),
       "--metric_type", metric_type,
+      *(["--exclude", ";".join(exclude)] if exclude else []),
       "--dataset_id", "ds",
       "--method_id", "tangram",
       "--output", output,
@@ -119,6 +120,12 @@ for metric_type, ids, values in [
   score = json.loads(Path(f"{metric_type}.json").read_text())
   assert score["metric_ids"] == ids, score["metric_ids"]
   assert score["metric_values"] == values, score["metric_values"]
+
+# a metric that is listed in --exclude is left out
+proc = run(["metrics/sc_summary.json"], output="exclude.json", exclude=["hits_c"])
+assert proc.returncode == 0, proc.stderr
+score = json.loads(Path("exclude.json").read_text())
+assert score["metric_ids"] == ["rmse_ct_s"], score["metric_ids"]
 
 # a spot tool has no metric of type sc
 proc = run(["metrics/ds_tangram-max_summary.json"], output="kind.json", metric_type="sc")

@@ -5,6 +5,7 @@ import re
 par = {
   "input": ["metrics/tiny_spot/tangram-max/tiny_spot_tangram-max_summary.json"],
   "metric_type": "spot",
+  "exclude": [],
   "dataset_id": "tiny_spot",
   "method_id": "tangram",
   "output": "score.json",
@@ -49,6 +50,8 @@ for path in par["input"]:
     if re.search(r"(^|[-_])rr([-_]|$)", result["metric"]):
       continue
     key = metric_id(result["metric"], result.get("cells"))
+    if key in (par.get("exclude") or []):
+      continue
     per_seed.setdefault(key, {})
     seed = result.get("seed")
     if seed in per_seed[key]:

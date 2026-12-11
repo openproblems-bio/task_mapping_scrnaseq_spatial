@@ -22,7 +22,7 @@ configs of the components it ran.
   score_uns.yaml every metric has values of the runs of its own subtask only, and of at least
   two controls of that subtask, as OpenProblems scales a metric between the controls that have
   a value for it; every method of the spot subtask has a value for every spot metric that a
-  spot method has a value for;
+  spot method has a value for, except cros_c_w, which an sc method does not have;
 - every method, control method and metric config passes check_config of the openproblems
   package, as common/component_tests/check_config.py runs it on a built config (helpers
   without info.type are skipped).
@@ -397,15 +397,19 @@ for subtask in SUBTASKS:
   info(f"{component}: {len(scored)} of {len(metric_names[subtask])} metrics have a value"
        + (f"; without a value for any method on this data: {no_value}" if no_value else ""))
 # a method that returns positions is scored in the spot subtask as a spot method with one-hot
-# weights, so it has every spot metric a spot method has
+# weights, so it has every spot metric a spot method has, except the ones left out for
+# positions (position_exclude in src/metrics/mapping_metrics/main.nf)
+POSITION_EXCLUDE = {"cros_c_w"}
 spot_only_methods = {m for m, types in method_types.items() if types == ["spot"]}
 position_methods = {m for m, types in method_types.items() if "spot" in types and "sc" in types}
 for method in sorted(position_methods):
   missing = sorted(
-    m for m in metric_names["spot"]
+    m for m in metric_names["spot"] - POSITION_EXCLUDE
     if {x[0] for x in with_value.get(m, set())} & spot_only_methods
     and (method, "spot") not in with_value.get(m, set()))
   check(not missing, f"{method}: has every spot metric that a spot method has", f"{missing}")
+  left_in = sorted(m for m in POSITION_EXCLUDE if (method, "spot") in with_value.get(m, set()))
+  check(not left_in, f"{method}: has no {sorted(POSITION_EXCLUDE)} in the spot subtask", f"{left_in}")
 unknown = sorted(set(with_value) - metric_names["spot"] - metric_names["sc"])
 check(not unknown, "score_uns.yaml: every metric id is a metric of a metric component", f"{unknown}")
 
