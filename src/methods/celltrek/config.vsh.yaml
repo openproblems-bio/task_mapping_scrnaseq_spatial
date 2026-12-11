@@ -6,8 +6,8 @@ description: |
   Co-embeds the single cells and the spots, learns the spatial distances with a random forest
   and places each cell near its closest spots, repelling cells that land on the same point; cells farther than its distance threshold are left without a position.
   Runs the CELLTREK module of scspatialmap with its own container; settings through `ext.args`.
-  The repel radius (`--repel_r`) is in the units of the spatial data: scspatialmap's default of 20 is in Visium image pixels (CellTrek's own default is 5), about 0.12 of the spot spacing, so a run sets it to 0.12 of the spot
-  spacing of the dataset.
+  The repel radius is 0.125 of the spot spacing of the dataset, the default of scspatialmap
+  (`--repel_r 8` at `--repel_r_spacing 64`, scaled to the spacing measured from the spots).
 references:
   doi: 10.1038/s41587-022-01233-1
 links:
