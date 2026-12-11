@@ -7,6 +7,7 @@ description: |
   conquer). Runs the CMAP module of scspatialmap with its own container, without its confidence
   filter (cells in domains of fewer than 10 cells or spots are still left without a position; scspatialmap also reports a `cmap-conf` variant with only the
   confident cells); settings through `ext.args`.
+  Its positions differ between runs, even with the same seed.
 references:
   doi: 10.1038/s41467-025-61667-4
 links:

@@ -48,10 +48,10 @@ RANGES = [
   (r"^hits(-k)?_", 0, 1, True),                 # share of cells in the right spot / among the k nearest
   (r"^coverage_", 0, 1, True),                  # share of cells given a position
   (r"^reach_", 0, 1, False),                    # share of cells placed outside every spot
-  (r"^nbr-c-", 0, 1, True),                     # share of the true neighbours kept
+  (r"^nbr-c-", 0, 1, True),                     # share of the true neighbors kept
   (r"^nbr-ct-", 0, 1, True),                    # cosine similarity of cell type mixes (never negative)
   (r"^nbr-g-", -1, 1, True),                    # cosine similarity of mean scaled expression
-  (r"^nbr-geo-", 0, 1, True),                   # kept geometry of the neighbourhood
+  (r"^nbr-geo-", 0, 1, True),                   # kept geometry of the neighborhood
   (r"^(census|profile)_", 0, 1, True),          # cell type domains and clustering, 0 to 1
   (r"^(cosi|cosi-la-.*)_", 0, 1, True),         # cosine similarity of counts (never negative)
   (r"^cosi-", 0, 1, True),
